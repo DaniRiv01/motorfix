@@ -1,0 +1,158 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1660 1180" width="1660" height="1180" font-family="'Segoe UI', 'Montserrat', Roboto, Helvetica, Arial, sans-serif">
+  <defs>
+    <linearGradient id="er-bg" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#0b1120"/><stop offset="50%" stop-color="#0f172a"/><stop offset="100%" stop-color="#1e293b"/></linearGradient>
+    <linearGradient id="er-Blue" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="#1d4ed8"/><stop offset="100%" stop-color="#2563eb"/></linearGradient>
+    <linearGradient id="er-Cyan" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="#0369a1"/><stop offset="100%" stop-color="#0284c7"/></linearGradient>
+    <linearGradient id="er-Emerald" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="#047857"/><stop offset="100%" stop-color="#059669"/></linearGradient>
+    <linearGradient id="er-Amber" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="#b45309"/><stop offset="100%" stop-color="#d97706"/></linearGradient>
+    <linearGradient id="er-Violet" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="#6d28d9"/><stop offset="100%" stop-color="#7c3aed"/></linearGradient>
+    <linearGradient id="er-Rose" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="#be123c"/><stop offset="100%" stop-color="#e11d48"/></linearGradient>
+    <linearGradient id="er-Slate" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="#334155"/><stop offset="100%" stop-color="#475569"/></linearGradient>
+    <filter id="er-shadow" x="-8%" y="-8%" width="116%" height="120%"><feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#000000" flood-opacity="0.45"/></filter>
+    <pattern id="er-grid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M 40 0 L 0 0 0 40" fill="none" stroke="#334155" stroke-width="0.6" stroke-opacity="0.35"/></pattern>
+    <marker id="er-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#60a5fa"/></marker>
+    <marker id="er-arrowRose" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#fb7185"/></marker>
+    <marker id="er-dep" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1.5 L 8 5 L 0 8.5" fill="none" stroke="#a78bfa" stroke-width="1.8"/></marker>
+  </defs>
+  <rect width="1660" height="1180" fill="url(#er-bg)"/>
+  <rect width="1660" height="1180" fill="url(#er-grid)"/>
+  <rect x="40" y="28" width="1580" height="84" rx="16" fill="#1e293b" stroke="#334155" stroke-width="1.5" filter="url(#er-shadow)"/>
+  <text x="72" y="64" fill="#f8fafc" font-size="26" font-weight="700" letter-spacing="0.5">MOTORFIX — ESQUEMA ENTIDAD-RELACIÓN (E-R)</text>
+  <text x="72" y="92" fill="#94a3b8" font-size="14" font-weight="500">MariaDB / MySQL (InnoDB · utf8mb4_unicode_ci)  ·  5 tablas: usuario, cliente, vehiculo, cita, factura</text>
+  <g transform="translate(960, 46)">
+    <rect x="0" y="0" width="660" height="48" rx="10" fill="#0f172a" stroke="#334155" stroke-width="1"/>
+    <rect x="16" y="14" width="34" height="20" rx="5" fill="#f59e0b"/><text x="33" y="28" fill="#0f172a" font-size="11" font-weight="700" text-anchor="middle">PK</text><text x="58" y="29" fill="#e2e8f0" font-size="12" font-weight="600">Clave primaria</text>
+    <rect x="160" y="14" width="34" height="20" rx="5" fill="#3b82f6"/><text x="177" y="28" fill="#ffffff" font-size="11" font-weight="700" text-anchor="middle">FK</text><text x="202" y="29" fill="#e2e8f0" font-size="12" font-weight="600">Clave foránea</text>
+    <rect x="304" y="14" width="34" height="20" rx="5" fill="#10b981"/><text x="321" y="28" fill="#0f172a" font-size="11" font-weight="700" text-anchor="middle">UK</text><text x="346" y="29" fill="#e2e8f0" font-size="12" font-weight="600">Índice único</text>
+    <line x1="440" y1="24" x2="480" y2="24" stroke="#60a5fa" stroke-width="2.5" marker-end="url(#er-arrow)"/><text x="490" y="29" fill="#e2e8f0" font-size="12" font-weight="600">Relación 1:1 / 1:N</text>
+  </g>
+  <!-- ==================== RELACIONES ==================== -->
+  <path d="M 480 241 L 600 271" fill="none" stroke="#60a5fa" stroke-width="2.5" marker-end="url(#er-arrow)"/>
+  <rect x="474.9" y="227" width="130.2" height="22" rx="5" fill="#0f172a" stroke="#60a5fa" stroke-width="1"/>
+  <text x="540" y="242" fill="#93c5fd" font-size="11" font-weight="700" text-anchor="middle">1 : 0..1  CASCADE</text>
+  <path d="M 1000 241 L 1180 271" fill="none" stroke="#60a5fa" stroke-width="2.5" marker-end="url(#er-arrow)"/>
+  <rect x="1034.8" y="227" width="110.39999999999999" height="22" rx="5" fill="#0f172a" stroke="#60a5fa" stroke-width="1"/>
+  <text x="1090" y="242" fill="#93c5fd" font-size="11" font-weight="700" text-anchor="middle">1 : N  CASCADE</text>
+  <path d="M 1240 510 L 1240 585 L 920 585 L 920 640" fill="none" stroke="#60a5fa" stroke-width="2.5" marker-end="url(#er-arrow)"/>
+  <rect x="981.9" y="570" width="196.2" height="22" rx="5" fill="#0f172a" stroke="#60a5fa" stroke-width="1"/>
+  <text x="1080" y="585" fill="#93c5fd" font-size="11" font-weight="700" text-anchor="middle">id_vehiculo  1 : N  CASCADE</text>
+  <path d="M 280 510 L 280 761 L 600 761" fill="none" stroke="#60a5fa" stroke-width="2.5" stroke-dasharray="8 5" marker-end="url(#er-arrow)"/>
+  <rect x="178.60000000000002" y="620.5" width="202.79999999999998" height="22" rx="5" fill="#0f172a" stroke="#60a5fa" stroke-width="1"/>
+  <text x="280" y="635.5" fill="#93c5fd" font-size="11" font-weight="700" text-anchor="middle">id_mecanico  1 : N  SET NULL</text>
+  <path d="M 1000 701 L 1180 731" fill="none" stroke="#fb7185" stroke-width="2.5" marker-end="url(#er-arrowRose)"/>
+  <rect x="1031.5" y="687" width="117" height="22" rx="5" fill="#0f172a" stroke="#fb7185" stroke-width="1"/>
+  <text x="1090" y="702" fill="#fda4af" font-size="11" font-weight="700" text-anchor="middle">1:0..1 RESTRICT</text>
+  <!-- ==================== TABLA: USUARIO ==================== -->
+  <g transform="translate(80, 180)" filter="url(#er-shadow)">
+    <rect width="400" height="330" rx="12" fill="#1e293b" stroke="#3b82f6" stroke-width="2"/>
+    <path d="M 0 12 Q 0 0 12 0 L 388 0 Q 400 0 400 12 L 400 44 L 0 44 Z" fill="url(#er-Blue)"/>
+    <text x="18" y="28" fill="#ffffff" font-size="16" font-weight="700">USUARIO</text>
+    <text x="384" y="27" fill="#e2e8f0" font-size="12" font-weight="600" text-anchor="end">Credenciales, rol y token</text>
+    <g transform="translate(14, 66)" font-size="13">
+      <rect x="0" y="-14" width="28" height="18" rx="4" fill="#f59e0b"/><text x="14" y="-1" fill="#0f172a" font-size="10" font-weight="700" text-anchor="middle">PK</text>
+      <text x="38" y="0" fill="#f8fafc" font-weight="700">id_usuario</text><text x="370" y="0" fill="#94a3b8" text-anchor="end" font-family="Consolas, monospace">INT AUTO_INC</text>
+      <rect x="0" y="16" width="28" height="18" rx="4" fill="#10b981"/><text x="14" y="29" fill="#0f172a" font-size="10" font-weight="700" text-anchor="middle">UK</text>
+      <text x="38" y="30" fill="#e2e8f0" font-weight="600">username</text><text x="370" y="30" fill="#94a3b8" text-anchor="end" font-family="Consolas, monospace">VARCHAR(50)</text>
+      <rect x="0" y="46" width="28" height="18" rx="4" fill="#10b981"/><text x="14" y="59" fill="#0f172a" font-size="10" font-weight="700" text-anchor="middle">UK</text>
+      <text x="38" y="60" fill="#e2e8f0" font-weight="600">email</text><text x="370" y="60" fill="#94a3b8" text-anchor="end" font-family="Consolas, monospace">VARCHAR(100)</text>
+      <text x="38" y="90" fill="#e2e8f0">password_hash</text><text x="370" y="90" fill="#94a3b8" text-anchor="end" font-family="Consolas, monospace">CHAR(60) BCrypt</text>
+      <text x="38" y="120" fill="#e2e8f0">rol</text><text x="370" y="120" fill="#94a3b8" text-anchor="end" font-family="Consolas, monospace">ENUM(4 roles)</text>
+      <rect x="0" y="136" width="28" height="18" rx="4" fill="#10b981"/><text x="14" y="149" fill="#0f172a" font-size="10" font-weight="700" text-anchor="middle">UK</text>
+      <text x="38" y="150" fill="#e2e8f0" font-weight="600">auth_key</text><text x="370" y="150" fill="#94a3b8" text-anchor="end" font-family="Consolas, monospace">CHAR(64) SHA-256</text>
+      <text x="38" y="180" fill="#e2e8f0">auth_key_expira</text><text x="370" y="180" fill="#94a3b8" text-anchor="end" font-family="Consolas, monospace">DATETIME NULL</text>
+      <text x="38" y="210" fill="#e2e8f0">activo</text><text x="370" y="210" fill="#94a3b8" text-anchor="end" font-family="Consolas, monospace">TINYINT(1)</text>
+      <text x="38" y="240" fill="#e2e8f0">created_at</text><text x="370" y="240" fill="#94a3b8" text-anchor="end" font-family="Consolas, monospace">TIMESTAMP</text>
+    </g>
+  </g>
+  <!-- ==================== TABLA: CLIENTE ==================== -->
+  <g transform="translate(600, 180)" filter="url(#er-shadow)">
+    <rect width="400" height="270" rx="12" fill="#1e293b" stroke="#0284c7" stroke-width="2"/>
+    <path d="M 0 12 Q 0 0 12 0 L 388 0 Q 400 0 400 12 L 400 44 L 0 44 Z" fill="url(#er-Cyan)"/>
+    <text x="18" y="28" fill="#ffffff" font-size="16" font-weight="700">CLIENTE</text>
+    <text x="384" y="27" fill="#e2e8f0" font-size="12" font-weight="600" text-anchor="end">Perfil 1:1 de usuario</text>
+    <g transform="translate(14, 66)" font-size="13">
+      <rect x="0" y="-14" width="28" height="18" rx="4" fill="#f59e0b"/><text x="14" y="-1" fill="#0f172a" font-size="10" font-weight="700" text-anchor="middle">PK</text>
+      <text x="38" y="0" fill="#f8fafc" font-weight="700">id_cliente</text><text x="370" y="0" fill="#94a3b8" text-anchor="end" font-family="Consolas, monospace">INT AUTO_INC</text>
+      <rect x="0" y="16" width="28" height="18" rx="4" fill="#3b82f6"/><text x="14" y="29" fill="#ffffff" font-size="10" font-weight="700" text-anchor="middle">FK</text>
+      <text x="38" y="30" fill="#93c5fd" font-weight="600">id_usuario (UK)</text><text x="370" y="30" fill="#94a3b8" text-anchor="end" font-family="Consolas, monospace">INT NOT NULL</text>
+      <rect x="0" y="46" width="28" height="18" rx="4" fill="#10b981"/><text x="14" y="59" fill="#0f172a" font-size="10" font-weight="700" text-anchor="middle">UK</text>
+      <text x="38" y="60" fill="#e2e8f0" font-weight="600">dni</text><text x="370" y="60" fill="#94a3b8" text-anchor="end" font-family="Consolas, monospace">VARCHAR(15)</text>
+      <text x="38" y="90" fill="#e2e8f0">nombre</text><text x="370" y="90" fill="#94a3b8" text-anchor="end" font-family="Consolas, monospace">VARCHAR(80)</text>
+      <text x="38" y="120" fill="#e2e8f0">apellidos</text><text x="370" y="120" fill="#94a3b8" text-anchor="end" font-family="Consolas, monospace">VARCHAR(120)</text>
+      <text x="38" y="150" fill="#e2e8f0">telefono</text><text x="370" y="150" fill="#94a3b8" text-anchor="end" font-family="Consolas, monospace">VARCHAR(20)</text>
+      <text x="38" y="180" fill="#e2e8f0">direccion</text><text x="370" y="180" fill="#94a3b8" text-anchor="end" font-family="Consolas, monospace">VARCHAR(255) NULL</text>
+    </g>
+  </g>
+  <!-- ==================== TABLA: VEHICULO ==================== -->
+  <g transform="translate(1180, 180)" filter="url(#er-shadow)">
+    <rect width="400" height="330" rx="12" fill="#1e293b" stroke="#059669" stroke-width="2"/>
+    <path d="M 0 12 Q 0 0 12 0 L 388 0 Q 400 0 400 12 L 400 44 L 0 44 Z" fill="url(#er-Emerald)"/>
+    <text x="18" y="28" fill="#ffffff" font-size="16" font-weight="700">VEHICULO</text>
+    <text x="384" y="27" fill="#e2e8f0" font-size="12" font-weight="600" text-anchor="end">N vehículos por cliente</text>
+    <g transform="translate(14, 66)" font-size="13">
+      <rect x="0" y="-14" width="28" height="18" rx="4" fill="#f59e0b"/><text x="14" y="-1" fill="#0f172a" font-size="10" font-weight="700" text-anchor="middle">PK</text>
+      <text x="38" y="0" fill="#f8fafc" font-weight="700">id_vehiculo</text><text x="370" y="0" fill="#94a3b8" text-anchor="end" font-family="Consolas, monospace">INT AUTO_INC</text>
+      <rect x="0" y="16" width="28" height="18" rx="4" fill="#3b82f6"/><text x="14" y="29" fill="#ffffff" font-size="10" font-weight="700" text-anchor="middle">FK</text>
+      <text x="38" y="30" fill="#93c5fd" font-weight="600">id_cliente</text><text x="370" y="30" fill="#94a3b8" text-anchor="end" font-family="Consolas, monospace">INT NOT NULL</text>
+      <rect x="0" y="46" width="28" height="18" rx="4" fill="#10b981"/><text x="14" y="59" fill="#0f172a" font-size="10" font-weight="700" text-anchor="middle">UK</text>
+      <text x="38" y="60" fill="#e2e8f0" font-weight="600">matricula</text><text x="370" y="60" fill="#94a3b8" text-anchor="end" font-family="Consolas, monospace">VARCHAR(15)</text>
+      <text x="38" y="90" fill="#e2e8f0">marca</text><text x="370" y="90" fill="#94a3b8" text-anchor="end" font-family="Consolas, monospace">VARCHAR(60)</text>
+      <text x="38" y="120" fill="#e2e8f0">modelo</text><text x="370" y="120" fill="#94a3b8" text-anchor="end" font-family="Consolas, monospace">VARCHAR(80)</text>
+      <text x="38" y="150" fill="#e2e8f0">anio</text><text x="370" y="150" fill="#94a3b8" text-anchor="end" font-family="Consolas, monospace">INT</text>
+      <text x="38" y="180" fill="#e2e8f0">kilometraje</text><text x="370" y="180" fill="#94a3b8" text-anchor="end" font-family="Consolas, monospace">INT</text>
+      <text x="38" y="210" fill="#e2e8f0">combustible</text><text x="370" y="210" fill="#94a3b8" text-anchor="end" font-family="Consolas, monospace">ENUM(5 tipos)</text>
+      <text x="38" y="240" fill="#e2e8f0">color</text><text x="370" y="240" fill="#94a3b8" text-anchor="end" font-family="Consolas, monospace">VARCHAR(15) #HEX</text>
+    </g>
+  </g>
+  <!-- ==================== TABLA: CITA ==================== -->
+  <g transform="translate(600, 640)" filter="url(#er-shadow)">
+    <rect width="400" height="390" rx="12" fill="#1e293b" stroke="#d97706" stroke-width="2"/>
+    <path d="M 0 12 Q 0 0 12 0 L 388 0 Q 400 0 400 12 L 400 44 L 0 44 Z" fill="url(#er-Amber)"/>
+    <text x="18" y="28" fill="#ffffff" font-size="16" font-weight="700">CITA</text>
+    <text x="384" y="27" fill="#e2e8f0" font-size="12" font-weight="600" text-anchor="end">Orden de trabajo</text>
+    <g transform="translate(14, 66)" font-size="13">
+      <rect x="0" y="-14" width="28" height="18" rx="4" fill="#f59e0b"/><text x="14" y="-1" fill="#0f172a" font-size="10" font-weight="700" text-anchor="middle">PK</text>
+      <text x="38" y="0" fill="#f8fafc" font-weight="700">id_cita</text><text x="370" y="0" fill="#94a3b8" text-anchor="end" font-family="Consolas, monospace">INT AUTO_INC</text>
+      <rect x="0" y="16" width="28" height="18" rx="4" fill="#3b82f6"/><text x="14" y="29" fill="#ffffff" font-size="10" font-weight="700" text-anchor="middle">FK</text>
+      <text x="38" y="30" fill="#93c5fd" font-weight="600">id_vehiculo</text><text x="370" y="30" fill="#94a3b8" text-anchor="end" font-family="Consolas, monospace">INT NOT NULL</text>
+      <rect x="0" y="46" width="28" height="18" rx="4" fill="#3b82f6"/><text x="14" y="59" fill="#ffffff" font-size="10" font-weight="700" text-anchor="middle">FK</text>
+      <text x="38" y="60" fill="#93c5fd" font-weight="600">id_mecanico</text><text x="370" y="60" fill="#94a3b8" text-anchor="end" font-family="Consolas, monospace">INT NULL</text>
+      <text x="38" y="90" fill="#e2e8f0">fecha_solicitud</text><text x="370" y="90" fill="#94a3b8" text-anchor="end" font-family="Consolas, monospace">DATETIME</text>
+      <text x="38" y="120" fill="#e2e8f0">fecha_cita</text><text x="370" y="120" fill="#94a3b8" text-anchor="end" font-family="Consolas, monospace">DATETIME</text>
+      <text x="38" y="150" fill="#e2e8f0">motivo</text><text x="370" y="150" fill="#94a3b8" text-anchor="end" font-family="Consolas, monospace">VARCHAR(255)</text>
+      <text x="38" y="180" fill="#e2e8f0">estado</text><text x="370" y="180" fill="#94a3b8" text-anchor="end" font-family="Consolas, monospace">ENUM(5 estados)</text>
+      <text x="38" y="210" fill="#e2e8f0">horas_trabajo</text><text x="370" y="210" fill="#94a3b8" text-anchor="end" font-family="Consolas, monospace">DECIMAL(6,2)</text>
+      <text x="38" y="240" fill="#e2e8f0">coste_hora</text><text x="370" y="240" fill="#94a3b8" text-anchor="end" font-family="Consolas, monospace">DECIMAL(8,2)</text>
+      <text x="38" y="270" fill="#e2e8f0">materiales_usados</text><text x="370" y="270" fill="#94a3b8" text-anchor="end" font-family="Consolas, monospace">TEXT NULL</text>
+      <text x="38" y="300" fill="#e2e8f0">coste_materiales</text><text x="370" y="300" fill="#94a3b8" text-anchor="end" font-family="Consolas, monospace">DECIMAL(10,2)</text>
+    </g>
+  </g>
+  <!-- ==================== TABLA: FACTURA ==================== -->
+  <g transform="translate(1180, 640)" filter="url(#er-shadow)">
+    <rect width="400" height="360" rx="12" fill="#1e293b" stroke="#e11d48" stroke-width="2"/>
+    <path d="M 0 12 Q 0 0 12 0 L 388 0 Q 400 0 400 12 L 400 44 L 0 44 Z" fill="url(#er-Rose)"/>
+    <text x="18" y="28" fill="#ffffff" font-size="16" font-weight="700">FACTURA</text>
+    <text x="384" y="27" fill="#e2e8f0" font-size="12" font-weight="600" text-anchor="end">1:1 con cita finalizada</text>
+    <g transform="translate(14, 66)" font-size="13">
+      <rect x="0" y="-14" width="28" height="18" rx="4" fill="#f59e0b"/><text x="14" y="-1" fill="#0f172a" font-size="10" font-weight="700" text-anchor="middle">PK</text>
+      <text x="38" y="0" fill="#f8fafc" font-weight="700">id_factura</text><text x="370" y="0" fill="#94a3b8" text-anchor="end" font-family="Consolas, monospace">INT AUTO_INC</text>
+      <rect x="0" y="16" width="28" height="18" rx="4" fill="#3b82f6"/><text x="14" y="29" fill="#ffffff" font-size="10" font-weight="700" text-anchor="middle">FK</text>
+      <text x="38" y="30" fill="#93c5fd" font-weight="600">id_cita (UK)</text><text x="370" y="30" fill="#94a3b8" text-anchor="end" font-family="Consolas, monospace">INT NOT NULL</text>
+      <rect x="0" y="46" width="28" height="18" rx="4" fill="#10b981"/><text x="14" y="59" fill="#0f172a" font-size="10" font-weight="700" text-anchor="middle">UK</text>
+      <text x="38" y="60" fill="#e2e8f0" font-weight="600">numero_factura</text><text x="370" y="60" fill="#94a3b8" text-anchor="end" font-family="Consolas, monospace">VARCHAR(30)</text>
+      <text x="38" y="90" fill="#e2e8f0">fecha_emision</text><text x="370" y="90" fill="#94a3b8" text-anchor="end" font-family="Consolas, monospace">DATETIME</text>
+      <text x="38" y="120" fill="#e2e8f0">importe_mano_obra</text><text x="370" y="120" fill="#94a3b8" text-anchor="end" font-family="Consolas, monospace">DECIMAL(10,2)</text>
+      <text x="38" y="150" fill="#e2e8f0">importe_repuestos</text><text x="370" y="150" fill="#94a3b8" text-anchor="end" font-family="Consolas, monospace">DECIMAL(10,2)</text>
+      <text x="38" y="180" fill="#e2e8f0">subtotal</text><text x="370" y="180" fill="#94a3b8" text-anchor="end" font-family="Consolas, monospace">DECIMAL(10,2)</text>
+      <text x="38" y="210" fill="#e2e8f0">iva (21 %)</text><text x="370" y="210" fill="#94a3b8" text-anchor="end" font-family="Consolas, monospace">DECIMAL(10,2)</text>
+      <text x="38" y="240" fill="#e2e8f0">total</text><text x="370" y="240" fill="#94a3b8" text-anchor="end" font-family="Consolas, monospace">DECIMAL(10,2)</text>
+      <text x="38" y="270" fill="#e2e8f0">pagada</text><text x="370" y="270" fill="#94a3b8" text-anchor="end" font-family="Consolas, monospace">TINYINT(1)</text>
+    </g>
+  </g>
+  <g transform="translate(80, 1060)">
+    <rect width="1500" height="80" rx="12" fill="#0f172a" fill-opacity="0.8" stroke="#334155" stroke-width="1"/>
+    <text x="20" y="30" fill="#cbd5e1" font-size="13"><tspan font-weight="700" fill="#f8fafc">Roles (usuario.rol): </tspan>admin · oficina · mecanico · cliente   —   <tspan font-weight="700" fill="#f8fafc">Estados (cita.estado): </tspan>pendiente → confirmada → en_proceso → finalizada  |  cancelada</text>
+    <text x="20" y="56" fill="#cbd5e1" font-size="13"><tspan font-weight="700" fill="#f8fafc">Factura: </tspan>importe_mano_obra = horas_trabajo × coste_hora · importe_repuestos = coste_materiales · subtotal + IVA 21 % = total</text>
+  </g>
+
+</svg>

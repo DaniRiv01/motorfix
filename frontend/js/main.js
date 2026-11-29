@@ -1,110 +1,92 @@
-function mostrarAlerta(mensaje, tipo = 'success') {
-    const alerta = document.getElementById('mensajeAlerta');
-    if (!alerta) return;
-    alerta.textContent = mensaje;
-    alerta.className = 'alert show ' + (tipo === 'error' ? 'alert-error' : 'alert-success');
-    window.dispatchEvent(new CustomEvent('motorfix:alerta'));
-}
+// =========================================================================
+// ENRUTADOR DEL PANEL (SPA)
+// Monta en panel.html el componente de vista y el controlador del rol del usuario,
+// sin recargar la página al cambiar de panel.
+// =========================================================================
 
-function ocultarAlerta() {
-    const alerta = document.getElementById('mensajeAlerta');
-    if (!alerta) return;
-    alerta.textContent = '';
-    alerta.className = 'alert';
-    window.dispatchEvent(new CustomEvent('motorfix:alerta'));
-}
-
-function guardarSesion(data, recordar = false) {
-    if (!data || !data.usuario || !data.usuario.auth_key) return;
-    limpiarSesion();
-    const storage = recordar ? localStorage : sessionStorage;
-    storage.setItem('motorfix_auth_key', data.usuario.auth_key);
-    storage.setItem('motorfix_usuario', JSON.stringify(data.usuario));
-    if (data.cliente) {
-        storage.setItem('motorfix_cliente', JSON.stringify(data.cliente));
+/**
+ * Decide qué panel mostrar. Cada rol ve el suyo; el administrador puede
+ * además entrar a los de oficina y mecánico (?vista=...).
+ */
+function resolverVista(usuario) {
+    const vistaUrl = new URLSearchParams(window.location.search).get('vista');
+    if (usuario.rol === 'admin' && ['admin', 'oficina', 'mecanico'].includes(vistaUrl)) {
+        return vistaUrl;
     }
+    return usuario.rol;
 }
 
-function actualizarDatosSesion(data) {
-    if (!data || !data.usuario) return;
-    const enLocal = localStorage.getItem('motorfix_auth_key') !== null;
-    const storage = enLocal ? localStorage : sessionStorage;
-    if (data.usuario.auth_key) {
-        storage.setItem('motorfix_auth_key', data.usuario.auth_key);
-    }
-    storage.setItem('motorfix_usuario', JSON.stringify(data.usuario));
-    if (data.cliente) {
-        storage.setItem('motorfix_cliente', JSON.stringify(data.cliente));
-    }
+/**
+ * Inserta el HTML del componente en la página y arranca su controlador.
+ */
+function montarPanel(vista) {
+    const componente = window.MotorFixComponents[vista];
+    const controlador = window.MotorFixControllers[vista];
+
+    document.title = componente.title;
+    document.getElementById('rolUsuario').textContent = componente.roleLabel;
+
+    const slot = document.getElementById('panelSlot');
+    const modales = document.getElementById('modalsRoot');
+    slot.innerHTML = componente.renderSlot();
+    modales.innerHTML = componente.renderModals();
+
+    ajustarAltoPanel(slot);
+    inicializarTodasLasTabs(slot);
+    enlazarModales(modales);
+    // Selects, contraseñas, números, año, color y fecha/hora con el estilo de la aplicación
+    // (antes que el controlador, para que sus asignaciones de value repinten los controles)
+    inicializarControles(slot);
+    inicializarControles(modales);
+
+    // Marca el panel activo en el menú del administrador
+    document.querySelectorAll('#accesosAdmin [data-vista]').forEach(b => b.classList.toggle('active', b.dataset.vista === vista));
+
+    controlador();
 }
 
-function obtenerToken() {
-    return localStorage.getItem('motorfix_auth_key') || sessionStorage.getItem('motorfix_auth_key') || '';
-}
-
-function obtenerUsuarioSesion() {
-    const raw = localStorage.getItem('motorfix_usuario') || sessionStorage.getItem('motorfix_usuario');
-    if (!raw) return null;
-    try {
-        return JSON.parse(raw);
-    } catch (e) {
-        return null;
-    }
-}
-
-function obtenerClienteSesion() {
-    const raw = localStorage.getItem('motorfix_cliente') || sessionStorage.getItem('motorfix_cliente');
-    if (!raw) return null;
-    try {
-        return JSON.parse(raw);
-    } catch (e) {
-        return null;
-    }
-}
-
-function limpiarSesion() {
-    localStorage.removeItem('motorfix_auth_key');
-    localStorage.removeItem('motorfix_usuario');
-    localStorage.removeItem('motorfix_cliente');
-    sessionStorage.removeItem('motorfix_auth_key');
-    sessionStorage.removeItem('motorfix_usuario');
-    sessionStorage.removeItem('motorfix_cliente');
-}
-
-function obtenerRutaPorRol(rol) {
-    switch (rol) {
-        case 'admin':
-            return 'admin.html';
-        case 'oficina':
-            return 'oficina.html';
-        case 'mecanico':
-            return 'mecano.html';
-        case 'cliente':
-        default:
-            return 'cliente.html';
-    }
-}
-
-async function peticionSW(endpoint, payload = {}) {
-    const token = obtenerToken();
-    const bodyData = { ...payload };
-    if (token && !bodyData.auth_key) {
-        bodyData.auth_key = token;
+document.addEventListener('DOMContentLoaded', () => {
+    const usuario = obtenerUsuario();
+    // Sin sesión no se puede estar en el panel
+    if (!obtenerToken() || !usuario) {
+        window.location.href = 'auth.html';
+        return;
     }
 
-    const headers = {
-        'Content-Type': 'application/json'
-    };
-    if (token) {
-        headers['X-Auth-Key'] = token;
-    }
+    document.getElementById('nombreUsuario').textContent = usuario.username;
 
-    const response = await fetch(endpoint, {
-        method: 'POST',
-        headers,
-        body: JSON.stringify(bodyData)
+    // Menú desplegable de usuario
+    const menu = document.getElementById('userMenu');
+    document.getElementById('btnUserMenu').addEventListener('click', e => {
+        e.stopPropagation();
+        menu.classList.toggle('open');
+    });
+    document.addEventListener('click', e => {
+        if (!menu.contains(e.target)) menu.classList.remove('open');
     });
 
-    const data = await response.json();
-    return data;
-}
+    // Cerrar sesión: invalida el auth_key en el servidor y lo borra del navegador
+    document.getElementById('btnLogout').addEventListener('click', async () => {
+        await peticionSW('auth_sw.php', 'logout');
+        limpiarSesion();
+        window.location.href = 'auth.html';
+    });
+
+    // Accesos del administrador a los demás paneles (navegación sin recarga con la History API)
+    if (usuario.rol === 'admin') {
+        document.getElementById('accesosAdmin').classList.remove('hidden');
+        document.querySelectorAll('#accesosAdmin [data-vista]').forEach(boton => {
+            boton.addEventListener('click', () => {
+                history.pushState(null, '', `panel.html?vista=${boton.dataset.vista}`);
+                menu.classList.remove('open');
+                montarPanel(boton.dataset.vista);
+            });
+        });
+        window.addEventListener('popstate', () => montarPanel(resolverVista(usuario)));
+    }
+
+    // La tabla se adapta al alto de la pantalla también al redimensionar
+    window.addEventListener('resize', () => ajustarAltoPanel(document.getElementById('panelSlot')));
+
+    montarPanel(resolverVista(usuario));
+});

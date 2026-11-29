@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MotorFix - Acceso</title>
+    <link rel="icon" type="image/svg+xml" href="../res/public/car.svg">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="auth-body">
+    <main class="auth-layout">
+        <a href="index.html" class="auth-brand landing-brand-link">
+            <img src="../res/public/car.svg" alt="MotorFix" class="brand-logo">
+            <span class="brand-title">MotorFix</span>
+        </a>
+
+        <div class="auth-slot" id="authSlot">
+            <div class="auth-wrapper">
+                <div class="tabs tabs-2" id="tabsAuth">
+                    <button type="button" class="tab-btn">Iniciar Sesión</button>
+                    <button type="button" class="tab-btn">Registro de Cliente</button>
+                </div>
+
+                <div class="auth-slider">
+                    <div class="auth-track" id="trackAuth">
+                        <!-- LOGIN -->
+                        <section class="card">
+                            <h2>Acceso a la plataforma</h2>
+                            <form id="formLogin" novalidate>
+                                <div class="form-group">
+                                    <label for="loginEmail">Correo electrónico</label>
+                                    <input type="email" id="loginEmail" name="email" required placeholder="usuario@motorfix.es">
+                                </div>
+                                <div class="form-group">
+                                    <label for="loginPassword">Contraseña</label>
+                                    <input type="password" id="loginPassword" name="password" required placeholder="••••••••">
+                                </div>
+                                <div class="auth-options">
+                                    <label class="auth-check"><input type="checkbox" id="loginRecordar"> <span>Recordar sesión</span></label>
+                                    <a href="#" class="auth-link" data-info="olvido">¿Has olvidado la contraseña?</a>
+                                </div>
+                                <div class="actions-row">
+                                    <button type="button" id="btnLogin" class="btn">Entrar</button>
+                                </div>
+                            </form>
+                        </section>
+
+                        <!-- REGISTRO -->
+                        <section class="card">
+                            <h2>Alta de nuevo cliente</h2>
+                            <form id="formRegistro" novalidate>
+                                <div class="form-grid">
+                                    <div class="form-group">
+                                        <label for="regUsername">Nombre de usuario</label>
+                                        <input type="text" id="regUsername" name="username" required>
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="regEmail">Correo electrónico</label>
+                                        <input type="email" id="regEmail" name="email" required>
+                                    </div>
+                                </div>
+                                <div class="form-group">
+                                    <label for="regPassword">Contraseña (mínimo 8 caracteres)</label>
+                                    <input type="password" id="regPassword" name="password" required minlength="8">
+                                </div>
+                                <div class="form-grid">
+                                    <div class="form-group">
+                                        <label for="regDni">DNI / NIE</label>
+                                        <input type="text" id="regDni" name="dni" required>
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="regTelefono">Teléfono</label>
+                                        <input type="tel" id="regTelefono" name="telefono" required>
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="regNombre">Nombre</label>
+                                        <input type="text" id="regNombre" name="nombre" required>
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="regApellidos">Apellidos</label>
+                                        <input type="text" id="regApellidos" name="apellidos" required>
+                                    </div>
+                                </div>
+                                <div class="form-group">
+                                    <label for="regDireccion">Dirección (opcional)</label>
+                                    <input type="text" id="regDireccion" name="direccion">
+                                </div>
+                                <div class="auth-options">
+                                    <label class="auth-check">
+                                        <input type="checkbox" id="regTerminos" required>
+                                        <span>Acepto los <a href="#" class="auth-link" data-info="terminos">términos y condiciones</a> y la <a href="#" class="auth-link" data-info="privacidad">política de privacidad</a></span>
+                                    </label>
+                                </div>
+                                <div class="actions-row">
+                                    <button type="button" id="btnRegistro" class="btn">Registrarse</button>
+                                </div>
+                            </form>
+                        </section>
+                    </div>
+                </div>
+                <!-- Tirador: arrastrarlo hacia arriba pliega el formulario y abre el otro -->
+                <div id="barraTirador" class="shutter-handle" title="Arrastra hacia arriba para cambiar de formulario">
+                    <span class="shutter-grip"></span>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <div id="toastContainer" class="toast-overlay-container"></div>
+
+    <!-- MVC: MODEL -->
+    <script src="js/model/session.model.js"></script>
+    <script src="js/model/api.model.js"></script>
+    <script src="js/model/validator.model.js"></script>
+    <!-- MVC: VIEW -->
+    <script src="js/view/feedback.view.js"></script>
+    <script src="js/view/controls.view.js"></script>
+    <script src="js/view/widgets.view.js"></script>
+    <!-- MVC: CONTROLLER -->
+    <script src="js/controller/auth.controller.js"></script>
+</body>
+</html>

@@ -1,270 +1,224 @@
 <?php
-
 require_once __DIR__ . '/Conexion.php';
 
-class Cita {
-    private $id_cita;
-    private $id_vehiculo;
-    private $id_mecanico;
-    private $fecha_solicitud;
-    private $fecha_cita;
-    private $motivo;
-    private $estado;
-    private $horas_trabajo;
-    private $coste_hora;
-    private $materiales_usados;
-    private $coste_materiales;
+/**
+ * Clase Cita
+ * Modelo de la tabla `cita`: solicitud del cliente, asignación de mecánico y trabajo realizado.
+ */
+class Cita
+{
+    public const ESTADOS = ['pendiente', 'confirmada', 'en_proceso', 'finalizada', 'cancelada'];
 
-    public function __construct(
-        $id_cita = null,
-        $id_vehiculo = null,
-        $id_mecanico = null,
-        $fecha_solicitud = null,
-        $fecha_cita = null,
-        $motivo = null,
-        $estado = 'pendiente',
-        $horas_trabajo = 0.00,
-        $coste_hora = 45.00,
-        $materiales_usados = null,
-        $coste_materiales = 0.00
-    ) {
+    private ?int $id_cita;
+    private ?int $id_vehiculo;
+    private ?int $id_mecanico;
+    private ?string $fecha_solicitud = null;
+    private ?string $fecha_cita;
+    private ?string $motivo;
+    private string $estado;
+    private float $horas_trabajo = 0;
+    private float $coste_hora = 45;
+    private ?string $materiales_usados = null;
+    private float $coste_materiales = 0;
+
+    private static string $tableName = 'cita';
+
+    public function __construct(?int $id_cita = null, ?int $id_vehiculo = null, ?string $fecha_cita = null,
+                                ?string $motivo = null, string $estado = 'pendiente', ?int $id_mecanico = null)
+    {
         $this->id_cita = $id_cita;
         $this->id_vehiculo = $id_vehiculo;
-        $this->id_mecanico = $id_mecanico;
-        $this->fecha_solicitud = $fecha_solicitud;
         $this->fecha_cita = $fecha_cita;
         $this->motivo = $motivo;
         $this->estado = $estado;
-        $this->horas_trabajo = $horas_trabajo;
-        $this->coste_hora = $coste_hora;
-        $this->materiales_usados = $materiales_usados;
-        $this->coste_materiales = $coste_materiales;
+        $this->id_mecanico = $id_mecanico;
     }
 
-    public function __get($propiedad) {
+    public function __get(string $propiedad)
+    {
         if (property_exists($this, $propiedad)) {
             return $this->$propiedad;
         }
         return null;
     }
 
-    public function __set($propiedad, $valor): void {
+    public function __set(string $propiedad, $valor): void
+    {
         if (property_exists($this, $propiedad)) {
             $this->$propiedad = $valor;
         }
     }
 
-    public function insert(): bool {
-        $db = Conexion::getConexion();
-        $sql = 'INSERT INTO cita (
-                    id_vehiculo,
-                    id_mecanico,
-                    fecha_cita,
-                    motivo,
-                    estado,
-                    horas_trabajo,
-                    coste_hora,
-                    materiales_usados,
-                    coste_materiales
-                ) VALUES (
-                    :id_vehiculo,
-                    :id_mecanico,
-                    :fecha_cita,
-                    :motivo,
-                    :estado,
-                    :horas_trabajo,
-                    :coste_hora,
-                    :materiales_usados,
-                    :coste_materiales
-                )';
-        $stmt = $db->prepare($sql);
-        $stmt->bindValue(':id_vehiculo', (int)$this->id_vehiculo, PDO::PARAM_INT);
-        if ($this->id_mecanico !== null && $this->id_mecanico !== '') {
-            $stmt->bindValue(':id_mecanico', (int)$this->id_mecanico, PDO::PARAM_INT);
-        } else {
-            $stmt->bindValue(':id_mecanico', null, PDO::PARAM_NULL);
-        }
-        $stmt->bindValue(':fecha_cita', $this->fecha_cita);
-        $stmt->bindValue(':motivo', $this->motivo);
-        $stmt->bindValue(':estado', $this->estado ?? 'pendiente');
-        $stmt->bindValue(':horas_trabajo', number_format((float)($this->horas_trabajo ?? 0), 2, '.', ''));
-        $stmt->bindValue(':coste_hora', number_format((float)($this->coste_hora ?? 45.00), 2, '.', ''));
-        $stmt->bindValue(':materiales_usados', $this->materiales_usados);
-        $stmt->bindValue(':coste_materiales', number_format((float)($this->coste_materiales ?? 0), 2, '.', ''));
+    public function toArray(): array
+    {
+        return get_object_vars($this);
+    }
 
-        $ok = $stmt->execute();
-        if ($ok) {
-            $this->id_cita = (int)$db->lastInsertId();
-            if (empty($this->fecha_solicitud)) {
-                $creada = self::selectById($this->id_cita);
-                if ($creada) {
-                    $this->fecha_solicitud = $creada->fecha_solicitud;
-                }
+    private static function desdeFila(array $f): Cita
+    {
+        $c = new Cita((int)$f['id_cita'], (int)$f['id_vehiculo'], $f['fecha_cita'], $f['motivo'], $f['estado'],
+                      $f['id_mecanico'] !== null ? (int)$f['id_mecanico'] : null);
+        $c->fecha_solicitud = $f['fecha_solicitud'];
+        $c->horas_trabajo = (float)$f['horas_trabajo'];
+        $c->coste_hora = (float)$f['coste_hora'];
+        $c->materiales_usados = $f['materiales_usados'];
+        $c->coste_materiales = (float)$f['coste_materiales'];
+        return $c;
+    }
+
+    private function validar(): void
+    {
+        if (empty($this->id_vehiculo) || empty($this->fecha_cita) || empty(trim((string)$this->motivo))) {
+            throw new Exception('Vehículo, fecha y motivo de la cita son obligatorios.');
+        }
+        if (strtotime($this->fecha_cita) === false) {
+            throw new Exception('La fecha de la cita no es válida.');
+        }
+        if (!in_array($this->estado, self::ESTADOS, true)) {
+            throw new Exception('Estado de cita no válido.');
+        }
+        if ($this->horas_trabajo < 0 || $this->coste_materiales < 0) {
+            throw new Exception('Las horas y el coste de materiales no pueden ser negativos.');
+        }
+    }
+
+    // ---------------------------------------------------------------- Lectura
+
+    /**
+     * FROM + WHERE de los listados.
+     * Filtros: id_cliente, id_mecanico, estado, sin_factura, texto (matrícula, vehículo, motivo, cliente o mecánico).
+     */
+    private static function fromWhere(array $filtros, array &$params): string
+    {
+        $sql = ' FROM cita ci
+                 JOIN vehiculo v  ON v.id_vehiculo = ci.id_vehiculo
+                 JOIN cliente cl  ON cl.id_cliente = v.id_cliente
+                 LEFT JOIN usuario m ON m.id_usuario = ci.id_mecanico
+                 LEFT JOIN factura f ON f.id_cita = ci.id_cita
+                 WHERE 1=1';
+        if (!empty($filtros['id_cliente'])) {
+            $sql .= ' AND v.id_cliente = :id_cliente';
+            $params[':id_cliente'] = (int)$filtros['id_cliente'];
+        }
+        if (!empty($filtros['id_mecanico'])) {
+            $sql .= ' AND ci.id_mecanico = :id_mecanico';
+            $params[':id_mecanico'] = (int)$filtros['id_mecanico'];
+        }
+        if (!empty($filtros['estado'])) {
+            $sql .= ' AND ci.estado = :estado';
+            $params[':estado'] = $filtros['estado'];
+        }
+        if (!empty($filtros['sin_factura'])) {
+            $sql .= ' AND f.id_factura IS NULL';
+        }
+        if (!empty($filtros['texto'])) {
+            $columnas = ['v.matricula', 'v.marca', 'v.modelo', 'ci.motivo', "CONCAT(cl.nombre, ' ', cl.apellidos)", 'm.username'];
+            $condiciones = [];
+            foreach ($columnas as $i => $col) {
+                $condiciones[] = "$col LIKE :t$i";
+                $params[":t$i"] = '%' . $filtros['texto'] . '%';
             }
+            $sql .= ' AND (' . implode(' OR ', $condiciones) . ')';
         }
-        return $ok;
+        return $sql;
     }
 
-    public function update(): bool {
-        $db = Conexion::getConexion();
-        $sql = 'UPDATE cita
-                SET id_vehiculo = :id_vehiculo,
-                    id_mecanico = :id_mecanico,
-                    fecha_cita = :fecha_cita,
-                    motivo = :motivo,
-                    estado = :estado,
-                    horas_trabajo = :horas_trabajo,
-                    coste_hora = :coste_hora,
-                    materiales_usados = :materiales_usados,
-                    coste_materiales = :coste_materiales
-                WHERE id_cita = :id_cita';
-        $stmt = $db->prepare($sql);
-        $stmt->bindValue(':id_vehiculo', (int)$this->id_vehiculo, PDO::PARAM_INT);
-        if ($this->id_mecanico !== null && $this->id_mecanico !== '') {
-            $stmt->bindValue(':id_mecanico', (int)$this->id_mecanico, PDO::PARAM_INT);
-        } else {
-            $stmt->bindValue(':id_mecanico', null, PDO::PARAM_NULL);
+    /**
+     * Lista de citas con datos del vehículo, cliente, mecánico y factura, opcionalmente paginada.
+     * Con el filtro orden = 'trabajo' (hoja del mecánico) salen primero las citas en curso.
+     */
+    public static function getArray(array $filtros = [], bool $paginated = false, int $page = 1, int $offset = 10): array
+    {
+        $params = [];
+        $orden = ($filtros['orden'] ?? '') === 'trabajo'
+            ? " ORDER BY FIELD(ci.estado, 'en_proceso', 'confirmada', 'pendiente', 'finalizada', 'cancelada'), ci.fecha_cita"
+            : ' ORDER BY ci.fecha_cita DESC';
+        $sql = "SELECT ci.*, v.matricula, v.marca, v.modelo, v.id_cliente,
+                       CONCAT(cl.nombre, ' ', cl.apellidos) AS cliente, m.username AS mecanico, f.id_factura"
+             . self::fromWhere($filtros, $params) . $orden;
+        if ($paginated) {
+            $sql .= ' LIMIT ' . (($page - 1) * $offset) . ', ' . $offset;
         }
-        $stmt->bindValue(':fecha_cita', $this->fecha_cita);
-        $stmt->bindValue(':motivo', $this->motivo);
-        $stmt->bindValue(':estado', $this->estado);
-        $stmt->bindValue(':horas_trabajo', number_format((float)$this->horas_trabajo, 2, '.', ''));
-        $stmt->bindValue(':coste_hora', number_format((float)$this->coste_hora, 2, '.', ''));
-        $stmt->bindValue(':materiales_usados', $this->materiales_usados);
-        $stmt->bindValue(':coste_materiales', number_format((float)$this->coste_materiales, 2, '.', ''));
-        $stmt->bindValue(':id_cita', (int)$this->id_cita, PDO::PARAM_INT);
-
-        return $stmt->execute();
+        $stmt = Conexion::getConexion()->prepare($sql);
+        $stmt->execute($params);
+        return $stmt->fetchAll();
     }
 
-    public function delete(): bool {
-        $db = Conexion::getConexion();
-        $stmt = $db->prepare('DELETE FROM cita WHERE id_cita = :id_cita');
-        $stmt->bindValue(':id_cita', (int)$this->id_cita, PDO::PARAM_INT);
-        return $stmt->execute();
+    /** Número total de citas que cumplen los filtros (para el paginador) */
+    public static function contar(array $filtros = []): int
+    {
+        $params = [];
+        $stmt = Conexion::getConexion()->prepare('SELECT COUNT(*)' . self::fromWhere($filtros, $params));
+        $stmt->execute($params);
+        return (int)$stmt->fetchColumn();
     }
 
-    public function selectAll(): array {
-        $db = Conexion::getConexion();
-        $sql = 'SELECT c.*, v.matricula, v.marca, v.modelo, u.username AS mecanico_username
-                FROM cita c
-                INNER JOIN vehiculo v ON c.id_vehiculo = v.id_vehiculo
-                LEFT JOIN usuario u ON c.id_mecanico = u.id_usuario
-                ORDER BY c.fecha_cita DESC';
-        $stmt = $db->prepare($sql);
-        $stmt->execute();
-        $citas = [];
-        while ($row = $stmt->fetch()) {
-            $cita = self::fromRow($row);
-            $item = $cita->getArray();
-            $item['matricula'] = $row['matricula'];
-            $item['marca'] = $row['marca'];
-            $item['modelo'] = $row['modelo'];
-            $item['mecanico_username'] = $row['mecanico_username'] ?? null;
-            $citas[] = $item;
+    public static function getById(int $id): ?Cita
+    {
+        $stmt = Conexion::getConexion()->prepare('SELECT * FROM ' . self::$tableName . ' WHERE id_cita = :id');
+        $stmt->execute([':id' => $id]);
+        $fila = $stmt->fetch();
+        return $fila ? self::desdeFila($fila) : null;
+    }
+
+    /** Indica si la cita ya tiene factura emitida */
+    public function estaFacturada(): bool
+    {
+        $stmt = Conexion::getConexion()->prepare('SELECT COUNT(*) FROM factura WHERE id_cita = :id');
+        $stmt->execute([':id' => $this->id_cita]);
+        return (int)$stmt->fetchColumn() > 0;
+    }
+
+    // ------------------------------------------------------------------- CRUD
+
+    public function insert(): int
+    {
+        $this->validar();
+        $pdo = Conexion::getConexion();
+        $stmt = $pdo->prepare('INSERT INTO ' . self::$tableName . ' (id_vehiculo, id_mecanico, fecha_cita, motivo, estado)
+                               VALUES (:id_vehiculo, :id_mecanico, :fecha_cita, :motivo, :estado)');
+        $stmt->execute([
+            ':id_vehiculo' => $this->id_vehiculo,
+            ':id_mecanico' => $this->id_mecanico,
+            ':fecha_cita'  => $this->fecha_cita,
+            ':motivo'      => $this->motivo,
+            ':estado'      => $this->estado,
+        ]);
+        $this->id_cita = (int)$pdo->lastInsertId();
+        return $this->id_cita;
+    }
+
+    public function update(): bool
+    {
+        if (empty($this->id_cita)) {
+            throw new Exception('Falta el identificador de la cita.');
         }
-        return $citas;
+        $this->validar();
+        $stmt = Conexion::getConexion()->prepare('UPDATE ' . self::$tableName . '
+            SET id_vehiculo = :id_vehiculo, id_mecanico = :id_mecanico, fecha_cita = :fecha_cita, motivo = :motivo,
+                estado = :estado, horas_trabajo = :horas, coste_hora = :coste_hora,
+                materiales_usados = :materiales, coste_materiales = :coste_materiales
+            WHERE id_cita = :id');
+        return $stmt->execute([
+            ':id_vehiculo'      => $this->id_vehiculo,
+            ':id_mecanico'      => $this->id_mecanico,
+            ':fecha_cita'       => $this->fecha_cita,
+            ':motivo'           => $this->motivo,
+            ':estado'           => $this->estado,
+            ':horas'            => $this->horas_trabajo,
+            ':coste_hora'       => $this->coste_hora,
+            ':materiales'       => $this->materiales_usados,
+            ':coste_materiales' => $this->coste_materiales,
+            ':id'               => $this->id_cita,
+        ]);
     }
 
-    public static function selectById($id_cita): ?Cita {
-        $db = Conexion::getConexion();
-        $stmt = $db->prepare('SELECT * FROM cita WHERE id_cita = :id_cita LIMIT 1');
-        $stmt->bindValue(':id_cita', (int)$id_cita, PDO::PARAM_INT);
-        $stmt->execute();
-        $row = $stmt->fetch();
-        if (!$row) {
-            return null;
+    public function delete(): bool
+    {
+        if (empty($this->id_cita)) {
+            throw new Exception('Falta el identificador de la cita.');
         }
-        return self::fromRow($row);
-    }
-
-    public static function getPorCliente($id_cliente): array {
-        $db = Conexion::getConexion();
-        $sql = 'SELECT c.*, v.matricula, v.marca, v.modelo, u.username AS mecanico_username
-                FROM cita c
-                INNER JOIN vehiculo v ON c.id_vehiculo = v.id_vehiculo
-                LEFT JOIN usuario u ON c.id_mecanico = u.id_usuario
-                WHERE v.id_cliente = :id_cliente
-                ORDER BY c.fecha_cita DESC';
-        $stmt = $db->prepare($sql);
-        $stmt->bindValue(':id_cliente', (int)$id_cliente, PDO::PARAM_INT);
-        $stmt->execute();
-        $citas = [];
-        while ($row = $stmt->fetch()) {
-            $cita = self::fromRow($row);
-            $item = $cita->getArray();
-            $item['matricula'] = $row['matricula'];
-            $item['marca'] = $row['marca'];
-            $item['modelo'] = $row['modelo'];
-            $item['mecanico_username'] = $row['mecanico_username'] ?? null;
-            $citas[] = $item;
-        }
-        return $citas;
-    }
-
-    public static function getPorVehiculo($id_vehiculo): array {
-        $db = Conexion::getConexion();
-        $stmt = $db->prepare('SELECT * FROM cita WHERE id_vehiculo = :id_vehiculo ORDER BY fecha_cita DESC');
-        $stmt->bindValue(':id_vehiculo', (int)$id_vehiculo, PDO::PARAM_INT);
-        $stmt->execute();
-        $citas = [];
-        while ($row = $stmt->fetch()) {
-            $citas[] = self::fromRow($row)->getArray();
-        }
-        return $citas;
-    }
-
-    public static function getPorMecanico($id_mecanico): array {
-        $db = Conexion::getConexion();
-        $sql = 'SELECT c.*, v.matricula, v.marca, v.modelo
-                FROM cita c
-                INNER JOIN vehiculo v ON c.id_vehiculo = v.id_vehiculo
-                WHERE c.id_mecanico = :id_mecanico
-                ORDER BY c.fecha_cita ASC';
-        $stmt = $db->prepare($sql);
-        $stmt->bindValue(':id_mecanico', (int)$id_mecanico, PDO::PARAM_INT);
-        $stmt->execute();
-        $citas = [];
-        while ($row = $stmt->fetch()) {
-            $cita = self::fromRow($row);
-            $item = $cita->getArray();
-            $item['matricula'] = $row['matricula'];
-            $item['marca'] = $row['marca'];
-            $item['modelo'] = $row['modelo'];
-            $citas[] = $item;
-        }
-        return $citas;
-    }
-
-    private static function fromRow(array $row): Cita {
-        return new Cita(
-            (int)$row['id_cita'],
-            (int)$row['id_vehiculo'],
-            $row['id_mecanico'] !== null ? (int)$row['id_mecanico'] : null,
-            $row['fecha_solicitud'],
-            $row['fecha_cita'],
-            $row['motivo'],
-            $row['estado'],
-            (float)$row['horas_trabajo'],
-            (float)$row['coste_hora'],
-            $row['materiales_usados'],
-            (float)$row['coste_materiales']
-        );
-    }
-
-    public function getArray(): array {
-        return [
-            'id_cita'           => $this->id_cita !== null ? (int)$this->id_cita : null,
-            'id_vehiculo'       => $this->id_vehiculo !== null ? (int)$this->id_vehiculo : null,
-            'id_mecanico'       => $this->id_mecanico !== null ? (int)$this->id_mecanico : null,
-            'fecha_solicitud'   => $this->fecha_solicitud,
-            'fecha_cita'        => $this->fecha_cita,
-            'motivo'            => $this->motivo,
-            'estado'            => $this->estado,
-            'horas_trabajo'     => (float)$this->horas_trabajo,
-            'coste_hora'        => (float)$this->coste_hora,
-            'materiales_usados' => $this->materiales_usados,
-            'coste_materiales'  => (float)$this->coste_materiales
-        ];
+        $stmt = Conexion::getConexion()->prepare('DELETE FROM ' . self::$tableName . ' WHERE id_cita = :id');
+        return $stmt->execute([':id' => $this->id_cita]);
     }
 }

@@ -1,118 +1,97 @@
-# MotorFix - Sistema de Gestión Integral de Taller Mecánico
+# MotorFix - Gestión de Taller Mecánico
 
-**Práctica Evaluable Intermodular | 2º CFGS Desarrollo de Aplicaciones Multiplataforma (DAM)**
-* **Centro Docente:** EFA El Campico
-* **Profesor:** Víctor Sarabia
-* **Módulos:** Acceso a Datos (AD) & Desarrollo de Interfaces (DI)
-* **Arquitectura:** MVC Desacoplado + Fetch API (JSON) + PDO Singleton + Autenticación por Token `auth_key`
+Práctica intermodular **AD + DI** (2º DAM). Aplicación web MVC con peticiones AJAX (`fetch`),
+servicios web PHP que responden JSON, modelos POO con PDO Singleton y autenticación por `auth_key`.
 
----
+## Instalación
 
-## 1. Modelo Entidad-Relación (E-R) de la Base de Datos
+1. Importar `sql/motorfix.sql` en MySQL/MariaDB (crea la BD `motorfix` con datos de prueba).
+2. Copiar `backend/.env.example` a `backend/.env` y poner las credenciales de la BD.
+3. Abrir `index.php` (redirige a `frontend/index.html`).
 
-El esquema físico se encuentra en [`sql/motorfix.sql`](sql/motorfix.sql) para MySQL / MariaDB (`utf8mb4`).
+### Usuarios de prueba (contraseña: `password`)
 
-```mermaid
-erDiagram
-    USUARIO ||--o| CLIENTE : "1:1 (perfil cliente)"
-    USUARIO ||--o{ CITA : "1:N (mecanico asignado)"
-    CLIENTE ||--o{ VEHICULO : "1:N (posee)"
-    VEHICULO ||--o{ CITA : "1:N (interviene en)"
-    CITA ||--o| FACTURA : "1:1 (genera)"
+| Rol | Email |
+|---|---|
+| Administrador | admin@motorfix.es |
+| Oficina | oficina@motorfix.es |
+| Mecánico | carlos@motorfix.es |
+| Cliente | laura@cliente.es |
 
-    USUARIO {
-        int id_usuario PK
-        varchar username UK
-        varchar email UK
-        varchar password_hash
-        enum rol "admin, oficina, mecanico, cliente"
-        varchar auth_key UK
-        tinyint activo
-    }
+## Estructura
 
-    CLIENTE {
-        int id_cliente PK
-        int id_usuario FK, UK
-        varchar dni UK
-        varchar nombre
-        varchar apellidos
-        varchar telefono
-        varchar direccion
-    }
-
-    VEHICULO {
-        int id_vehiculo PK
-        int id_cliente FK
-        varchar matricula UK
-        varchar marca
-        varchar modelo
-        int anio
-        int kilometraje
-    }
-
-    CITA {
-        int id_cita PK
-        int id_vehiculo FK
-        int id_mecanico FK
-        datetime fecha_solicitud
-        datetime fecha_cita
-        varchar motivo
-        enum estado "pendiente, confirmada, en_proceso, finalizada, cancelada"
-        decimal horas_trabajo
-        decimal coste_hora
-        text materiales_usados
-        decimal coste_materiales
-    }
-
-    FACTURA {
-        int id_factura PK
-        int id_cita FK, UK
-        varchar numero_factura UK
-        datetime fecha_emision
-        decimal importe_mano_obra
-        decimal importe_repuestos
-        decimal subtotal
-        decimal iva
-        decimal total
-        tinyint pagada
-    }
+```
+backend/
+  model/        Conexion (Singleton PDO), Usuario, Cliente, Vehiculo, Cita, Factura
+  controller/   *_sw.php (servicios web), control_acceso.php (valida auth_key), respuesta.php
+frontend/
+  index.html, auth.html, panel.html   Vistas (HTML + css/style.css)
+  js/model/        session (auth_key en local/sessionStorage), api (fetch), validator
+  js/view/         feedback (toasts, modales, confirmación, carga, ficha de detalle), controls (pestañas y formularios),
+                   widgets (selects, contraseñas, números, año, color y fecha/hora personalizados), table
+  js/view/components/   Plantilla de cada panel: cliente, oficina, mecanico, admin
+  js/controller/   Controlador de cada vista: auth, cliente, oficina, mecanico, admin
+  js/main.js       Enrutador SPA del panel según el rol
+sql/motorfix.sql   Esquema y datos de prueba
 ```
 
----
+## Diagramas
 
-## 2. Backlog del Proyecto (Jira / Trello / GitHub Projects)
+- Esquema entidad-relación: [`res/Esquema_Entidad_Relacion_MotorFix.svg`](res/Esquema_Entidad_Relacion_MotorFix.svg)
+- Diagrama de clases UML: [`res/Diagrama_Clases_UML_MotorFix.svg`](res/Diagrama_Clases_UML_MotorFix.svg)
 
-* **Tablero de Trello:** [MotorFix en Trello](https://trello.com/invite/b/6adf9eebe545bdd6b6330c01/ATTIaa1dc2f3f92e2a5164e37ecb5828267f43DDD262/motorfix) ([`res/trello.txt`](res/trello.txt))
-* **Diagrama de Clases UML:** [`res/Usuario Cliente Authentication Model-2026-10-26-181112.png`](res/Usuario%20Cliente%20Authentication%20Model-2026-10-26-181112.png)
+![Esquema E-R](res/Esquema_Entidad_Relacion_MotorFix.svg)
 
-| Código | Semana / Sprint | Épica | Tarea / Historia de Usuario | Estado |
-| :--- | :--- | :--- | :--- | :--- |
-| **MF-01** | Semana 1 (19-25 Oct) | Infraestructura | Configurar repositorio Git (`motorfix`) y estructura MVC desacoplada | Completado |
-| **MF-02** | Semana 1 (19-25 Oct) | Base de Datos | Diseñar modelo E-R y script `sql/motorfix.sql` con datos semilla | Completado |
-| **MF-03** | Semana 1 (19-25 Oct) | Backend (AD) | Implementar clase `Conexion.php` con patrón PDO Singleton y lectura de `.env` | Completado |
-| **MF-04** | Semana 2 (26 Oct-01 Nov) | Backend (AD) | Implementar modelos POO `Usuario.php` (con BCrypt y `auth_key`), `Cliente.php` y `Vehiculo.php` | Completado |
-| **MF-05** | Semana 2 (26 Oct-01 Nov) | Frontend (DI) | Maquetar vistas HTML5/CSS3 responsivas (`index.html`, `cliente.html`) | Completado |
-| **MF-06** | Semana 3 (02-08 Nov) | Backend (AD) | Implementar modelos POO `Cita.php` y `Factura.php` | Completado |
-| **MF-07** | Semana 3 (02-08 Nov) | Servicios Web | Desarrollar `auth_sw.php` y conectar Login/Registro con `fetch()` y `auth_key` | Completado |
-| **MF-08** | Semana 4 (09-15 Nov) | Cliente (DI/AD) | Desarrollar `cliente_sw.php`, `vehiculo_sw.php`, `cita_sw.php` y panel `cliente.js` | Completado |
-| **MF-09** | Semana 5 (16-22 Nov) | Taller y Facturas | Desarrollar `oficina.html`, `mecano.html`, `admin.html`, `taller.js` y `factura_sw.php` | Pendiente |
-| **MF-10** | Semana 6 (23-30 Nov) | QA y Entrega | Pruebas de integración, revisión de seguridad, memoria final y exportación de Jira | Pendiente |
+![Diagrama de clases UML](res/Diagrama_Clases_UML_MotorFix.svg)
 
----
+## Servicios web
 
-## 3. Configuración del Entorno (Semana 1)
+Todas las peticiones son `POST` con cuerpo JSON `{ action, auth_key, data }` y responden:
 
-1. Importar el script [`sql/motorfix.sql`](sql/motorfix.sql) en el contenedor MySQL/MariaDB (`db:3306`).
-2. Verificar las credenciales en [`backend/.env`](backend/.env):
-   ```ini
-   DB_HOST=db
-   DB_NAME=motorfix
-   DB_USER=root
-   DB_PASS=Manolo_69
-   DB_PORT=3306
-   ```
-3. Usuarios de prueba incluidos en el seed (contraseña para todos: `password`):
-   * **Admin:** `admin@motorfix.es`
-   * **Oficina:** `oficina@motorfix.es`
-   * **Mecánico:** `carlos@motorfix.es`
-   * **Cliente:** `laura@cliente.es` / `pedro@cliente.es`
+```json
+{ "success": true, "msg": "Operación realizada con éxito", "data": [] }
+```
+
+### Paginación de servidor
+
+Los listados (`get` y `pendientes`) admiten `paginated`, `page`, `offset` (registros por página) y `filters`
+(`texto` para la búsqueda y filtros como `estado`, `pagada` o `rol`). El modelo aplica `LIMIT` en la consulta
+y la respuesta añade los datos del paginador:
+
+```json
+{ "success": true, "msg": "Listado de citas.", "data": [ ... ], "total": 32, "page": 2, "pages": 4, "offset": 10 }
+```
+
+Sin `paginated` se devuelve la lista completa (se usa para rellenar los desplegables).
+
+| Servicio | Acciones | Roles |
+|---|---|---|
+| `auth_sw.php` | login, registro, logout | público |
+| `usuario_sw.php` | get, insert, update (rol/activo), delete, metricas / mecanicos | admin / oficina |
+| `cliente_sw.php` | get, insert, update, delete | admin, oficina |
+| `vehiculo_sw.php` | get, insert, update, delete | cliente (solo los suyos), admin, oficina |
+| `cita_sw.php` | get, insert, update, trabajo, cancelar, delete | según rol |
+| `factura_sw.php` | get, pendientes, generar, pagar | cliente (solo las suyas), admin, oficina |
+
+## Funcionalidad por rol
+
+- **Cliente:** registro público, gestión de sus vehículos, solicitud de cita online, seguimiento del estado y consulta de facturas.
+- **Oficina:** CRUD de clientes y vehículos, validación de citas y asignación de mecánico, generación de facturas y control de cobro.
+- **Mecánico:** hoja de trabajo con sus citas; actualiza el estado e imputa horas y materiales.
+- **Administrador:** métricas del taller, alta de empleados, asignación de roles y activación de cuentas. Puede entrar también a los paneles de oficina y mecánico.
+
+## Seguridad
+
+- Contraseñas cifradas con `password_hash()` (BCrypt) y comprobadas con `password_verify()`.
+- Todas las consultas usan sentencias preparadas de PDO.
+- `auth_key`: hash SHA-256 (usuario + fecha + frase aleatoria) guardado en BD con fecha de caducidad (8 h).
+  Se valida en cada servicio web mediante `control_acceso.php`; el logout lo invalida.
+
+## Facturación
+
+Al finalizar una cita, oficina genera la factura: mano de obra (horas × coste/hora) + repuestos = subtotal,
+IVA 21 % y total. Una cita facturada ya no se puede modificar.
+
+## Gestión del proyecto
+
+Tablero Trello: ver `res/trello.txt`.

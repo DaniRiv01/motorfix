@@ -1,201 +1,134 @@
 <?php
-
-header('Content-Type: application/json; charset=utf-8');
-
-require_once __DIR__ . '/../model/Conexion.php';
-require_once __DIR__ . '/../model/Usuario.php';
+/**
+ * Servicio web de citas.
+ * - Cliente:  get (sus citas), insert (solicitar cita), cancelar.
+ * - Mecánico: get (su hoja de trabajo), trabajo (estado, horas y materiales).
+ * - Oficina / admin: get, insert, update (validar, asignar mecánico, reprogramar), trabajo, delete.
+ */
+require_once __DIR__ . '/control_acceso.php';
 require_once __DIR__ . '/../model/Cliente.php';
 require_once __DIR__ . '/../model/Vehiculo.php';
 require_once __DIR__ . '/../model/Cita.php';
-require_once __DIR__ . '/../model/Factura.php';
 
-function responderJson(bool $success, string $msg, array $data = [], int $httpCode = 200): void {
-    http_response_code($httpCode);
-    echo json_encode([
-        'success' => $success,
-        'msg'     => $msg,
-        'data'    => $data
-    ], JSON_UNESCAPED_UNICODE);
-    exit;
-}
-
-function obtenerTokenPeticion(array $input): string {
-    if (!empty($input['auth_key'])) {
-        return trim((string)$input['auth_key']);
-    }
-    $headers = function_exists('getallheaders') ? getallheaders() : [];
-    foreach ($headers as $key => $value) {
-        $lower = strtolower($key);
-        if ($lower === 'x-auth-key') {
-            return trim((string)$value);
-        }
-        if ($lower === 'authorization' && stripos($value, 'Bearer ') === 0) {
-            return trim(substr($value, 7));
-        }
-    }
-    return '';
-}
-
-$rawInput = file_get_contents('php://input');
-$input = json_decode($rawInput, true);
-if (!is_array($input)) {
-    $input = $_POST;
-}
-
-$token = obtenerTokenPeticion($input);
-$usuario = new Usuario();
-if (!$usuario->validarToken($token)) {
-    responderJson(false, 'Sesión no válida o expirada.', [], 401);
-}
-
-$action = trim((string)($input['action'] ?? $_GET['action'] ?? 'listar'));
-$clienteActual = Cliente::getPorUsuario($usuario->id_usuario);
+// Parámetros de la petición fetch: { action, auth_key, data }
+$data    = leerPeticion();
+$action  = $data['action'] ?? '';
+$arrData = $data['data'] ?? [];
+// Usuario identificado por su auth_key (si no es válido, responde 401 y termina)
+$usuarioActual = usuarioAutenticado($data);
 
 try {
+    $rol = $usuarioActual->rol;
+    $idClientePropio = $rol === 'cliente' ? Cliente::getByUsuario($usuarioActual->id_usuario)->id_cliente : null;
+
+    /** Busca la cita y comprueba que el usuario tiene acceso a ella */
+    $buscarCita = function (int $id) use ($rol, $idClientePropio, $usuarioActual): Cita {
+        $cita = Cita::getById($id);
+        if ($cita === null) {
+            throw new Exception('La cita no existe.');
+        }
+        if ($rol === 'cliente' && Vehiculo::getById($cita->id_vehiculo)->id_cliente !== $idClientePropio) {
+            throw new Exception('La cita no existe.');
+        }
+        if ($rol === 'mecanico' && $cita->id_mecanico !== $usuarioActual->id_usuario) {
+            throw new Exception('Esta cita no está asignada a ti.');
+        }
+        return $cita;
+    };
+
+    /** Igual que $buscarCita, pero además impide tocar citas ya facturadas */
+    $buscarCitaEditable = function (int $id) use ($buscarCita): Cita {
+        $cita = $buscarCita($id);
+        if ($cita->estaFacturada()) {
+            throw new Exception('La cita ya está facturada y no se puede modificar.');
+        }
+        return $cita;
+    };
+
     switch ($action) {
-        case 'listar': {
-            if ($usuario->rol === 'cliente') {
-                if (!$clienteActual) {
-                    responderJson(false, 'No se encontró la ficha de cliente.', [], 404);
-                }
-                $citas = Cita::getPorCliente($clienteActual->id_cliente);
-                $facturas = Factura::getPorCliente($clienteActual->id_cliente);
-                responderJson(true, 'Citas y facturas obtenidas.', [
-                    'citas'    => $citas,
-                    'facturas' => $facturas
-                ]);
-            } elseif ($usuario->rol === 'mecanico') {
-                $citas = Cita::getPorMecanico($usuario->id_usuario);
-                responderJson(true, 'Hoja de trabajo obtenida.', [
-                    'citas' => $citas
-                ]);
-            } else {
-                $modeloCita = new Cita();
-                $modeloFactura = new Factura();
-                responderJson(true, 'Listado general de citas y facturas obtenido.', [
-                    'citas'    => $modeloCita->selectAll(),
-                    'facturas' => $modeloFactura->selectAll()
-                ]);
-            }
+        case 'get':
+            $filtros = $data['filters'] ?? [];
+            if ($rol === 'cliente')  $filtros['id_cliente'] = $idClientePropio;
+            if ($rol === 'mecanico') $filtros['id_mecanico'] = $usuarioActual->id_usuario;
+            responderListado('Listado de citas.', $data,
+                fn($paginated, $page, $offset) => Cita::getArray($filtros, $paginated, $page, $offset),
+                fn() => Cita::contar($filtros));
             break;
-        }
 
-        case 'crear': {
-            $idVehiculo = (int)($input['id_vehiculo'] ?? 0);
-            $fechaCita = trim((string)($input['fecha_cita'] ?? ''));
-            $motivo = trim((string)($input['motivo'] ?? ''));
-
-            if ($idVehiculo <= 0 || $fechaCita === '' || $motivo === '') {
-                responderJson(false, 'Debe seleccionar un vehículo, fecha/hora y describir el motivo de la cita.');
+        case 'insert':
+            exigirRol($usuarioActual, ['admin', 'oficina', 'cliente']);
+            $vehiculo = Vehiculo::getById((int)($arrData['id_vehiculo'] ?? 0));
+            if ($vehiculo === null || ($idClientePropio !== null && $vehiculo->id_cliente !== $idClientePropio)) {
+                throw new Exception('Selecciona un vehículo válido.');
             }
-
-            $vehiculo = Vehiculo::selectById($idVehiculo);
-            if (!$vehiculo) {
-                responderJson(false, 'El vehículo seleccionado no existe.', [], 404);
+            $fecha = $arrData['fecha_cita'] ?? '';
+            if ($rol === 'cliente' && strtotime($fecha) < time()) {
+                throw new Exception('La fecha de la cita debe ser posterior a hoy.');
             }
-
-            if ($usuario->rol === 'cliente') {
-                if (!$clienteActual || (int)$vehiculo->id_cliente !== (int)$clienteActual->id_cliente) {
-                    responderJson(false, 'El vehículo seleccionado no pertenece a su cuenta.', [], 403);
-                }
+            $cita = new Cita(null, $vehiculo->id_vehiculo, $fecha, trim($arrData['motivo'] ?? ''));
+            if ($rol !== 'cliente' && !empty($arrData['id_mecanico'])) {
+                // Si la crea oficina con mecánico asignado ya queda confirmada
+                $cita->id_mecanico = (int)$arrData['id_mecanico'];
+                $cita->estado = 'confirmada';
             }
-
-            $cita = new Cita(
-                null,
-                $idVehiculo,
-                null,
-                null,
-                $fechaCita,
-                $motivo,
-                'pendiente',
-                0.00,
-                45.00,
-                null,
-                0.00
-            );
-
-            if (!$cita->insert()) {
-                responderJson(false, 'No se pudo registrar la solicitud de cita.');
-            }
-
-            responderJson(true, 'Cita solicitada correctamente.', $cita->getArray());
+            $cita->insert();
+            responder(true, 'Cita solicitada correctamente.', $cita->toArray());
             break;
-        }
 
-        case 'cancelar': {
-            $idCita = (int)($input['id_cita'] ?? 0);
-            $cita = Cita::selectById($idCita);
-            if (!$cita) {
-                responderJson(false, 'Cita no encontrada.', [], 404);
+        case 'update':
+            // Validación y gestión de la cita por oficina
+            exigirRol($usuarioActual, ['admin', 'oficina']);
+            $cita = $buscarCitaEditable((int)($arrData['id_cita'] ?? 0));
+            $cita->fecha_cita = $arrData['fecha_cita'] ?? $cita->fecha_cita;
+            $cita->motivo = trim($arrData['motivo'] ?? $cita->motivo);
+            $cita->estado = $arrData['estado'] ?? $cita->estado;
+            $cita->id_mecanico = !empty($arrData['id_mecanico']) ? (int)$arrData['id_mecanico'] : null;
+            if (in_array($cita->estado, ['confirmada', 'en_proceso'], true) && $cita->id_mecanico === null) {
+                throw new Exception('Asigna un mecánico para confirmar la cita.');
             }
+            $cita->update();
+            responder(true, 'Cita actualizada.', $cita->toArray());
+            break;
 
-            $vehiculo = Vehiculo::selectById($cita->id_vehiculo);
-            if ($usuario->rol === 'cliente') {
-                if (!$clienteActual || !$vehiculo || (int)$vehiculo->id_cliente !== (int)$clienteActual->id_cliente) {
-                    responderJson(false, 'No tiene permiso para cancelar esta cita.', [], 403);
-                }
-                if ($cita->estado !== 'pendiente') {
-                    responderJson(false, 'Solo se pueden cancelar citas que aún estén en estado pendiente.');
-                }
+        case 'trabajo':
+            // Parte de trabajo del mecánico: estado, horas imputadas y materiales
+            exigirRol($usuarioActual, ['admin', 'oficina', 'mecanico']);
+            $cita = $buscarCitaEditable((int)($arrData['id_cita'] ?? 0));
+            if (in_array($cita->estado, ['pendiente', 'cancelada'], true)) {
+                throw new Exception('La cita debe estar confirmada para registrar trabajo.');
             }
+            $estado = $arrData['estado'] ?? $cita->estado;
+            if (!in_array($estado, ['confirmada', 'en_proceso', 'finalizada'], true)) {
+                throw new Exception('Estado no válido para el parte de trabajo.');
+            }
+            $cita->estado = $estado;
+            $cita->horas_trabajo = (float)($arrData['horas_trabajo'] ?? 0);
+            $cita->materiales_usados = trim($arrData['materiales_usados'] ?? '') ?: null;
+            $cita->coste_materiales = (float)($arrData['coste_materiales'] ?? 0);
+            $cita->update();
+            responder(true, 'Parte de trabajo guardado.', $cita->toArray());
+            break;
 
+        case 'cancelar':
+            exigirRol($usuarioActual, ['cliente']);
+            $cita = $buscarCita((int)($arrData['id_cita'] ?? 0));
+            if (!in_array($cita->estado, ['pendiente', 'confirmada'], true)) {
+                throw new Exception('Solo se pueden cancelar citas pendientes o confirmadas.');
+            }
             $cita->estado = 'cancelada';
-            if (!$cita->update()) {
-                responderJson(false, 'No se pudo cancelar la cita.');
-            }
-
-            responderJson(true, 'Cita cancelada correctamente.', $cita->getArray());
+            $cita->update();
+            responder(true, 'Cita cancelada.');
             break;
-        }
 
-        case 'actualizar': {
-            if (!in_array($usuario->rol, ['admin', 'oficina', 'mecanico'], true)) {
-                responderJson(false, 'No tiene permisos para actualizar citas de taller.', [], 403);
-            }
-
-            $idCita = (int)($input['id_cita'] ?? 0);
-            $cita = Cita::selectById($idCita);
-            if (!$cita) {
-                responderJson(false, 'Cita no encontrada.', [], 404);
-            }
-
-            if (array_key_exists('id_mecanico', $input)) {
-                $cita->id_mecanico = $input['id_mecanico'] !== null && $input['id_mecanico'] !== '' ? (int)$input['id_mecanico'] : null;
-            }
-            if (!empty($input['fecha_cita'])) {
-                $cita->fecha_cita = trim((string)$input['fecha_cita']);
-            }
-            if (!empty($input['motivo'])) {
-                $cita->motivo = trim((string)$input['motivo']);
-            }
-            if (!empty($input['estado'])) {
-                $cita->estado = trim((string)$input['estado']);
-            }
-            if (array_key_exists('horas_trabajo', $input)) {
-                $cita->horas_trabajo = max(0, (float)$input['horas_trabajo']);
-            }
-            if (array_key_exists('coste_hora', $input)) {
-                $cita->coste_hora = max(0, (float)$input['coste_hora']);
-            }
-            if (array_key_exists('materiales_usados', $input)) {
-                $mat = trim((string)$input['materiales_usados']);
-                $cita->materiales_usados = $mat !== '' ? $mat : null;
-            }
-            if (array_key_exists('coste_materiales', $input)) {
-                $cita->coste_materiales = max(0, (float)$input['coste_materiales']);
-            }
-
-            if (!$cita->update()) {
-                responderJson(false, 'No se pudo actualizar la cita.');
-            }
-
-            responderJson(true, 'Cita actualizada correctamente.', $cita->getArray());
+        case 'delete':
+            exigirRol($usuarioActual, ['admin', 'oficina']);
+            $buscarCita((int)($arrData['id_cita'] ?? 0))->delete();
+            responder(true, 'Cita eliminada.');
             break;
-        }
 
         default:
-            responderJson(false, 'Acción no reconocida en cita_sw.', [], 400);
+            responder(false, 'Acción no soportada.');
     }
 } catch (Throwable $e) {
-    responderJson(false, 'Error en el servidor: ' . $e->getMessage(), [], 500);
+    responder(false, mensajeError($e));
 }

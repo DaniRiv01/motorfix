@@ -1,183 +1,83 @@
 <?php
-
-header('Content-Type: application/json; charset=utf-8');
-
-require_once __DIR__ . '/../model/Conexion.php';
-require_once __DIR__ . '/../model/Usuario.php';
+/**
+ * Servicio web de vehículos.
+ * - Cliente: solo ve y gestiona sus propios vehículos.
+ * - Oficina / admin: gestionan los vehículos de cualquier cliente.
+ * Acciones: get, insert, update, delete.
+ */
+require_once __DIR__ . '/control_acceso.php';
 require_once __DIR__ . '/../model/Cliente.php';
 require_once __DIR__ . '/../model/Vehiculo.php';
 
-function responderJson(bool $success, string $msg, array $data = [], int $httpCode = 200): void {
-    http_response_code($httpCode);
-    echo json_encode([
-        'success' => $success,
-        'msg'     => $msg,
-        'data'    => $data
-    ], JSON_UNESCAPED_UNICODE);
-    exit;
-}
-
-function obtenerTokenPeticion(array $input): string {
-    if (!empty($input['auth_key'])) {
-        return trim((string)$input['auth_key']);
-    }
-    $headers = function_exists('getallheaders') ? getallheaders() : [];
-    foreach ($headers as $key => $value) {
-        $lower = strtolower($key);
-        if ($lower === 'x-auth-key') {
-            return trim((string)$value);
-        }
-        if ($lower === 'authorization' && stripos($value, 'Bearer ') === 0) {
-            return trim(substr($value, 7));
-        }
-    }
-    return '';
-}
-
-$rawInput = file_get_contents('php://input');
-$input = json_decode($rawInput, true);
-if (!is_array($input)) {
-    $input = $_POST;
-}
-
-$token = obtenerTokenPeticion($input);
-$usuario = new Usuario();
-if (!$usuario->validarToken($token)) {
-    responderJson(false, 'Sesión no válida o expirada.', [], 401);
-}
-
-$action = trim((string)($input['action'] ?? $_GET['action'] ?? 'listar'));
-$clienteActual = Cliente::getPorUsuario($usuario->id_usuario);
+// Parámetros de la petición fetch: { action, auth_key, data }
+$data    = leerPeticion();
+$action  = $data['action'] ?? '';
+$arrData = $data['data'] ?? [];
+// Usuario identificado por su auth_key (si no es válido, responde 401 y termina)
+$usuarioActual = usuarioAutenticado($data);
 
 try {
+    exigirRol($usuarioActual, ['admin', 'oficina', 'cliente']);
+
+    // Si es cliente, todas las operaciones quedan limitadas a su ficha
+    $idClientePropio = null;
+    if ($usuarioActual->rol === 'cliente') {
+        $idClientePropio = Cliente::getByUsuario($usuarioActual->id_usuario)->id_cliente;
+    }
+
+    /** Devuelve el vehículo comprobando que el cliente es su dueño */
+    $buscarVehiculo = function (int $id) use ($idClientePropio): Vehiculo {
+        $vehiculo = Vehiculo::getById($id);
+        if ($vehiculo === null || ($idClientePropio !== null && $vehiculo->id_cliente !== $idClientePropio)) {
+            throw new Exception('El vehículo no existe.');
+        }
+        return $vehiculo;
+    };
+
     switch ($action) {
-        case 'listar': {
-            if ($usuario->rol === 'cliente') {
-                if (!$clienteActual) {
-                    responderJson(false, 'No se encontró la ficha de cliente.', [], 404);
-                }
-                $vehiculos = Vehiculo::getPorCliente($clienteActual->id_cliente);
-            } else {
-                $idClienteFiltro = (int)($input['id_cliente'] ?? 0);
-                if ($idClienteFiltro > 0) {
-                    $vehiculos = Vehiculo::getPorCliente($idClienteFiltro);
-                } else {
-                    $modelo = new Vehiculo();
-                    $vehiculos = $modelo->selectAll();
-                }
-            }
-
-            responderJson(true, 'Vehículos obtenidos correctamente.', $vehiculos);
+        case 'get':
+            $filtros = $data['filters'] ?? [];
+            if ($idClientePropio) $filtros['id_cliente'] = $idClientePropio; // un cliente solo ve los suyos
+            responderListado('Listado de vehículos.', $data,
+                fn($paginated, $page, $offset) => Vehiculo::getArray($filtros, $paginated, $page, $offset),
+                fn() => Vehiculo::contar($filtros));
             break;
-        }
 
-        case 'crear': {
-            $matricula = strtoupper(trim((string)($input['matricula'] ?? '')));
-            $marca = trim((string)($input['marca'] ?? ''));
-            $modeloNombre = trim((string)($input['modelo'] ?? ''));
-            $anio = (int)($input['anio'] ?? 0);
-            $kilometraje = max(0, (int)($input['kilometraje'] ?? 0));
-
-            if ($usuario->rol === 'cliente') {
-                if (!$clienteActual) {
-                    responderJson(false, 'No se encontró la ficha de cliente asociada.', [], 404);
-                }
-                $idCliente = (int)$clienteActual->id_cliente;
-            } else {
-                $idCliente = (int)($input['id_cliente'] ?? ($clienteActual ? $clienteActual->id_cliente : 0));
-            }
-
-            if ($idCliente <= 0 || $matricula === '' || $marca === '' || $modeloNombre === '' || $anio < 1886 || $anio > 2026) {
-                responderJson(false, 'Complete correctamente matrícula, marca, modelo y año (1886-2026).');
-            }
-
-            $db = Conexion::getConexion();
-            $stmtMat = $db->prepare('SELECT id_vehiculo FROM vehiculo WHERE matricula = :matricula LIMIT 1');
-            $stmtMat->bindValue(':matricula', $matricula);
-            $stmtMat->execute();
-            if ($stmtMat->fetch()) {
-                responderJson(false, 'Ya existe un vehículo registrado con esa matrícula.');
-            }
-
-            $vehiculo = new Vehiculo(null, $idCliente, $matricula, $marca, $modeloNombre, $anio, $kilometraje);
-            if (!$vehiculo->insert()) {
-                responderJson(false, 'No se pudo registrar el vehículo.');
-            }
-
-            responderJson(true, 'Vehículo guardado correctamente.', $vehiculo->getArray());
+        case 'insert':
+            $vehiculo = new Vehiculo(null, $idClientePropio ?? (int)($arrData['id_cliente'] ?? 0),
+                                     $arrData['matricula'] ?? null, trim($arrData['marca'] ?? ''),
+                                     trim($arrData['modelo'] ?? ''), (int)($arrData['anio'] ?? 0),
+                                     (int)($arrData['kilometraje'] ?? 0), $arrData['combustible'] ?? 'Gasolina',
+                                     $arrData['color'] ?? '#FFFFFF');
+            $vehiculo->insert();
+            responder(true, 'Vehículo registrado.', $vehiculo->toArray());
             break;
-        }
 
-        case 'actualizar': {
-            $idVehiculo = (int)($input['id_vehiculo'] ?? 0);
-            $vehiculo = Vehiculo::selectById($idVehiculo);
-            if (!$vehiculo) {
-                responderJson(false, 'Vehículo no encontrado.', [], 404);
+        case 'update':
+            $vehiculo = $buscarVehiculo((int)($arrData['id_vehiculo'] ?? 0));
+            if ($idClientePropio === null && !empty($arrData['id_cliente'])) {
+                $vehiculo->id_cliente = (int)$arrData['id_cliente']; // oficina puede cambiar el propietario
             }
-
-            if ($usuario->rol === 'cliente') {
-                if (!$clienteActual || (int)$vehiculo->id_cliente !== (int)$clienteActual->id_cliente) {
-                    responderJson(false, 'No tiene permiso para modificar este vehículo.', [], 403);
-                }
-            }
-
-            $matricula = strtoupper(trim((string)($input['matricula'] ?? $vehiculo->matricula)));
-            $marca = trim((string)($input['marca'] ?? $vehiculo->marca));
-            $modeloNombre = trim((string)($input['modelo'] ?? $vehiculo->modelo));
-            $anio = (int)($input['anio'] ?? $vehiculo->anio);
-            $kilometraje = max(0, (int)($input['kilometraje'] ?? $vehiculo->kilometraje));
-
-            if ($matricula === '' || $marca === '' || $modeloNombre === '' || $anio < 1886 || $anio > 2026) {
-                responderJson(false, 'Complete correctamente matrícula, marca, modelo y año (1886-2026).');
-            }
-
-            $db = Conexion::getConexion();
-            $stmtMat = $db->prepare('SELECT id_vehiculo FROM vehiculo WHERE matricula = :matricula AND id_vehiculo != :id_vehiculo LIMIT 1');
-            $stmtMat->bindValue(':matricula', $matricula);
-            $stmtMat->bindValue(':id_vehiculo', $vehiculo->id_vehiculo, PDO::PARAM_INT);
-            $stmtMat->execute();
-            if ($stmtMat->fetch()) {
-                responderJson(false, 'Esa matrícula ya pertenece a otro vehículo registrado.');
-            }
-
-            $vehiculo->matricula = $matricula;
-            $vehiculo->marca = $marca;
-            $vehiculo->modelo = $modeloNombre;
-            $vehiculo->anio = $anio;
-            $vehiculo->kilometraje = $kilometraje;
-
-            if (!$vehiculo->update()) {
-                responderJson(false, 'No se pudo actualizar el vehículo.');
-            }
-
-            responderJson(true, 'Vehículo actualizado correctamente.', $vehiculo->getArray());
+            $vehiculo->matricula = strtoupper(preg_replace('/[\s-]/', '', $arrData['matricula'] ?? ''));
+            $vehiculo->marca = trim($arrData['marca'] ?? '');
+            $vehiculo->modelo = trim($arrData['modelo'] ?? '');
+            $vehiculo->anio = (int)($arrData['anio'] ?? 0);
+            $vehiculo->kilometraje = (int)($arrData['kilometraje'] ?? 0);
+            $vehiculo->combustible = $arrData['combustible'] ?? 'Gasolina';
+            $vehiculo->color = $arrData['color'] ?? '#FFFFFF';
+            $vehiculo->update();
+            responder(true, 'Vehículo actualizado.', $vehiculo->toArray());
             break;
-        }
 
-        case 'eliminar': {
-            $idVehiculo = (int)($input['id_vehiculo'] ?? 0);
-            $vehiculo = Vehiculo::selectById($idVehiculo);
-            if (!$vehiculo) {
-                responderJson(false, 'Vehículo no encontrado.', [], 404);
-            }
-
-            if ($usuario->rol === 'cliente') {
-                if (!$clienteActual || (int)$vehiculo->id_cliente !== (int)$clienteActual->id_cliente) {
-                    responderJson(false, 'No tiene permiso para eliminar este vehículo.', [], 403);
-                }
-            }
-
-            if (!$vehiculo->delete()) {
-                responderJson(false, 'No se pudo eliminar el vehículo.');
-            }
-
-            responderJson(true, 'Vehículo eliminado correctamente.', []);
+        case 'delete':
+            $vehiculo = $buscarVehiculo((int)($arrData['id_vehiculo'] ?? 0));
+            $vehiculo->delete();
+            responder(true, 'Vehículo eliminado.');
             break;
-        }
 
         default:
-            responderJson(false, 'Acción no reconocida en vehiculo_sw.', [], 400);
+            responder(false, 'Acción no soportada.');
     }
 } catch (Throwable $e) {
-    responderJson(false, 'Error en el servidor: ' . $e->getMessage(), [], 500);
+    responder(false, mensajeError($e));
 }
