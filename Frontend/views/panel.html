@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MotorFix - Panel</title>
+    <link rel="stylesheet" href="../css/base.css">
+    <link rel="stylesheet" href="../css/panel.css">
+</head>
+<body data-rol="">
+    <!-- Checkbox de menú móvil y radios de pestañas en CSS puro -->
+    <input class="nav-toggle" type="checkbox" id="menu-movil">
+    <input class="tab-radio" type="radio" name="panel-tab" id="t-resumen">
+    <input class="tab-radio" type="radio" name="panel-tab" id="t-usuarios">
+    <input class="tab-radio" type="radio" name="panel-tab" id="t-clientes">
+    <input class="tab-radio" type="radio" name="panel-tab" id="t-vehiculos">
+    <input class="tab-radio" type="radio" name="panel-tab" id="t-citas">
+    <input class="tab-radio" type="radio" name="panel-tab" id="t-taller">
+    <input class="tab-radio" type="radio" name="panel-tab" id="t-facturas">
+
+    <header class="topbar">
+        <a class="brand" href="panel.html">
+            <img src="../assets/img/logo.svg" alt="MotorFix">
+            <span>MotorFix</span>
+        </a>
+        <div class="user-box">
+            <label class="nav-burger" for="menu-movil">Menú</label>
+            <span id="info-usuario"></span>
+            <button type="button" class="btn btn-outline btn-sm" id="btn-logout">Salir</button>
+        </div>
+    </header>
+
+    <main class="container">
+        <nav class="tabs-bar">
+            <label class="tab-label rol-only rol-admin" for="t-resumen">Métricas</label>
+            <label class="tab-label rol-only rol-admin" for="t-usuarios">Usuarios</label>
+            <label class="tab-label rol-only rol-admin rol-oficina" for="t-clientes">Clientes</label>
+            <label class="tab-label rol-only rol-admin rol-oficina rol-cliente" for="t-vehiculos">Vehículos</label>
+            <label class="tab-label rol-only rol-admin rol-oficina rol-cliente" for="t-citas">Citas</label>
+            <label class="tab-label rol-only rol-mecanico" for="t-taller">Hoja de trabajo</label>
+            <label class="tab-label rol-only rol-admin rol-oficina rol-cliente" for="t-facturas">Facturas</label>
+        </nav>
+
+        <div id="msg-global" class="alert"></div>
+
+        <!-- ==================== SECCIÓN MÉTRICAS (ADMIN) ==================== -->
+        <section class="tab-panel" id="sec-resumen">
+            <div class="card-header">
+                <h2>Resumen y métricas del taller</h2>
+                <button type="button" class="btn btn-outline btn-sm" id="btn-refrescar-metricas">Actualizar</button>
+            </div>
+            <div id="grid-metricas" class="stats-grid"></div>
+        </section>
+
+        <!-- ==================== SECCIÓN USUARIOS (ADMIN) ==================== -->
+        <section class="tab-panel" id="sec-usuarios">
+            <div class="card">
+                <div class="card-header">
+                    <h2>Gestión de usuarios y roles</h2>
+                </div>
+
+                <details class="drawer" id="box-usuario">
+                    <summary>Nuevo / editar usuario</summary>
+                    <form id="form-usuario">
+                        <input type="hidden" id="usu-id">
+                        <div class="form-grid">
+                            <div class="field">
+                                <label for="usu-nombre">Nombre completo</label>
+                                <input type="text" id="usu-nombre" required>
+                            </div>
+                            <div class="field">
+                                <label for="usu-email">Email</label>
+                                <input type="email" id="usu-email" required>
+                            </div>
+                            <div class="field">
+                                <label for="usu-rol">Rol</label>
+                                <select id="usu-rol" required>
+                                    <option value="cliente">Cliente</option>
+                                    <option value="mecanico">Mecánico</option>
+                                    <option value="oficina">Oficina</option>
+                                    <option value="admin">Administrador</option>
+                                </select>
+                            </div>
+                            <div class="field">
+                                <label for="usu-pass">Contraseña (vacío = mantener)</label>
+                                <input type="password" id="usu-pass" minlength="8">
+                            </div>
+                        </div>
+                        <div class="btn-group" style="margin-top:0.85rem">
+                            <button type="submit" class="btn">Guardar usuario</button>
+                            <button type="button" class="btn btn-outline" id="usu-limpiar">Limpiar</button>
+                        </div>
+                    </form>
+                </details>
+
+                <div class="toolbar">
+                    <input type="search" id="f-usu-texto" placeholder="Buscar por nombre o email...">
+                    <select id="f-usu-rol">
+                        <option value="">Todos los roles</option>
+                        <option value="admin">Administrador</option>
+                        <option value="oficina">Oficina</option>
+                        <option value="mecanico">Mecánico</option>
+                        <option value="cliente">Cliente</option>
+                    </select>
+                    <button type="button" class="btn btn-outline" id="btn-buscar-usu">Filtrar</button>
+                </div>
+
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Nombre</th>
+                                <th>Email</th>
+                                <th>Rol</th>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbody-usuarios"></tbody>
+                    </table>
+                </div>
+                <div class="pager" id="pag-usuarios"></div>
+            </div>
+        </section>
+
+        <!-- ==================== SECCIÓN CLIENTES (ADMIN / OFICINA) ==================== -->
+        <section class="tab-panel" id="sec-clientes">
+            <div class="card">
+                <div class="card-header">
+                    <h2>Clientes del taller</h2>
+                </div>
+
+                <details class="drawer" id="box-cliente">
+                    <summary>Registrar / editar cliente</summary>
+                    <form id="form-cliente">
+                        <input type="hidden" id="cli-id">
+                        <div class="form-grid">
+                            <div class="field">
+                                <label for="cli-dni">DNI</label>
+                                <input type="text" id="cli-dni" maxlength="9" required placeholder="12345678Z">
+                            </div>
+                            <div class="field">
+                                <label for="cli-nombre">Nombre</label>
+                                <input type="text" id="cli-nombre" required>
+                            </div>
+                            <div class="field">
+                                <label for="cli-apellidos">Apellidos</label>
+                                <input type="text" id="cli-apellidos" required>
+                            </div>
+                            <div class="field">
+                                <label for="cli-telefono">Teléfono</label>
+                                <input type="tel" id="cli-telefono" required>
+                            </div>
+                            <div class="field">
+                                <label for="cli-email">Email</label>
+                                <input type="email" id="cli-email">
+                            </div>
+                            <div class="field">
+                                <label for="cli-direccion">Dirección</label>
+                                <input type="text" id="cli-direccion">
+                            </div>
+                        </div>
+                        <div class="btn-group" style="margin-top:0.85rem">
+                            <button type="submit" class="btn">Guardar cliente</button>
+                            <button type="button" class="btn btn-outline" id="cli-limpiar">Limpiar</button>
+                        </div>
+                    </form>
+                </details>
+
+                <div class="toolbar">
+                    <input type="search" id="f-cli-texto" placeholder="Buscar por DNI, nombre o teléfono...">
+                    <button type="button" class="btn btn-outline" id="btn-buscar-cli">Filtrar</button>
+                </div>
+
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>DNI</th>
+                                <th>Cliente</th>
+                                <th>Teléfono</th>
+                                <th>Email</th>
+                                <th>Vehículos</th>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbody-clientes"></tbody>
+                    </table>
+                </div>
+                <div class="pager" id="pag-clientes"></div>
+            </div>
+        </section>
+
+        <!-- ==================== SECCIÓN VEHÍCULOS ==================== -->
+        <section class="tab-panel" id="sec-vehiculos">
+            <div class="card">
+                <div class="card-header">
+                    <h2>Vehículos</h2>
+                </div>
+
+                <details class="drawer" id="box-vehiculo">
+                    <summary>Añadir / editar vehículo</summary>
+                    <form id="form-vehiculo">
+                        <input type="hidden" id="veh-id">
+                        <div class="form-grid">
+                            <div class="field solo-gestion">
+                                <label for="veh-cliente">Propietario</label>
+                                <select id="veh-cliente"></select>
+                            </div>
+                            <div class="field">
+                                <label for="veh-matricula">Matrícula</label>
+                                <input type="text" id="veh-matricula" maxlength="10" required placeholder="1234BCD">
+                            </div>
+                            <div class="field">
+                                <label for="veh-marca">Marca</label>
+                                <input type="text" id="veh-marca" required>
+                            </div>
+                            <div class="field">
+                                <label for="veh-modelo">Modelo</label>
+                                <input type="text" id="veh-modelo" required>
+                            </div>
+                            <div class="field">
+                                <label for="veh-anio">Año</label>
+                                <input type="number" id="veh-anio" min="1950" max="2030">
+                            </div>
+                            <div class="field">
+                                <label for="veh-color">Color</label>
+                                <input type="text" id="veh-color">
+                            </div>
+                        </div>
+                        <div class="btn-group" style="margin-top:0.85rem">
+                            <button type="submit" class="btn">Guardar vehículo</button>
+                            <button type="button" class="btn btn-outline" id="veh-limpiar">Limpiar</button>
+                        </div>
+                    </form>
+                </details>
+
+                <div class="toolbar">
+                    <input type="search" id="f-veh-texto" placeholder="Buscar por matrícula, marca o modelo...">
+                    <button type="button" class="btn btn-outline" id="btn-buscar-veh">Filtrar</button>
+                </div>
+
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Matrícula</th>
+                                <th>Marca / Modelo</th>
+                                <th>Año</th>
+                                <th>Color</th>
+                                <th>Propietario</th>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbody-vehiculos"></tbody>
+                    </table>
+                </div>
+                <div class="pager" id="pag-vehiculos"></div>
+            </div>
+        </section>
+
+        <!-- ==================== SECCIÓN CITAS ==================== -->
+        <section class="tab-panel" id="sec-citas">
+            <div class="card">
+                <div class="card-header">
+                    <h2>Citas de taller</h2>
+                </div>
+
+                <details class="drawer" id="box-cita">
+                    <summary>Solicitar / gestionar cita</summary>
+                    <form id="form-cita">
+                        <input type="hidden" id="cit-id">
+                        <div class="form-grid">
+                            <div class="field">
+                                <label for="cit-vehiculo">Vehículo</label>
+                                <select id="cit-vehiculo" required></select>
+                            </div>
+                            <div class="field">
+                                <label for="cit-fecha">Fecha y hora</label>
+                                <input type="datetime-local" id="cit-fecha" required>
+                            </div>
+                            <div class="field full">
+                                <label for="cit-motivo">Motivo / avería</label>
+                                <input type="text" id="cit-motivo" required placeholder="Revisión, cambio de aceite, frenos...">
+                            </div>
+                            <div class="field solo-gestion">
+                                <label for="cit-mecanico">Mecánico asignado</label>
+                                <select id="cit-mecanico">
+                                    <option value="">-- Sin asignar --</option>
+                                </select>
+                            </div>
+                            <div class="field solo-gestion">
+                                <label for="cit-estado">Estado</label>
+                                <select id="cit-estado">
+                                    <option value="pendiente">Pendiente</option>
+                                    <option value="confirmada">Confirmada</option>
+                                    <option value="en_reparacion">En reparación</option>
+                                    <option value="finalizada">Finalizada</option>
+                                    <option value="cancelada">Cancelada</option>
+                                </select>
+                            </div>
+                            <div class="field solo-gestion">
+                                <label for="cit-horas">Horas mano de obra</label>
+                                <input type="number" step="0.25" min="0" id="cit-horas" value="0">
+                            </div>
+                            <div class="field solo-gestion">
+                                <label for="cit-importe">Importe repuestos (€)</label>
+                                <input type="number" step="0.01" min="0" id="cit-importe" value="0">
+                            </div>
+                            <div class="field full solo-gestion">
+                                <label for="cit-repuestos">Repuestos empleados</label>
+                                <input type="text" id="cit-repuestos">
+                            </div>
+                            <div class="field full">
+                                <label for="cit-obs">Observaciones</label>
+                                <input type="text" id="cit-obs">
+                            </div>
+                        </div>
+                        <div class="btn-group" style="margin-top:0.85rem">
+                            <button type="submit" class="btn">Guardar cita</button>
+                            <button type="button" class="btn btn-outline" id="cit-limpiar">Limpiar</button>
+                        </div>
+                    </form>
+                </details>
+
+                <div class="toolbar">
+                    <input type="search" id="f-cit-texto" placeholder="Buscar por matrícula, cliente o motivo...">
+                    <select id="f-cit-estado">
+                        <option value="">Todos los estados</option>
+                        <option value="pendiente">Pendiente</option>
+                        <option value="confirmada">Confirmada</option>
+                        <option value="en_reparacion">En reparación</option>
+                        <option value="finalizada">Finalizada</option>
+                        <option value="cancelada">Cancelada</option>
+                    </select>
+                    <button type="button" class="btn btn-outline" id="btn-buscar-cit">Filtrar</button>
+                </div>
+
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Fecha</th>
+                                <th>Vehículo</th>
+                                <th>Cliente</th>
+                                <th>Motivo</th>
+                                <th>Mecánico</th>
+                                <th>Horas / Rep.</th>
+                                <th>Estado</th>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbody-citas"></tbody>
+                    </table>
+                </div>
+                <div class="pager" id="pag-citas"></div>
+            </div>
+        </section>
+
+        <!-- ==================== SECCIÓN HOJA DE TRABAJO (MECÁNICO) ==================== -->
+        <section class="tab-panel" id="sec-taller">
+            <div class="card">
+                <div class="card-header">
+                    <h2>Mi hoja de trabajo</h2>
+                </div>
+
+                <details class="drawer" id="box-parte">
+                    <summary>Actualizar intervención seleccionada</summary>
+                    <form id="form-parte">
+                        <input type="hidden" id="par-id">
+                        <div class="form-grid">
+                            <div class="field">
+                                <label for="par-info">Intervención</label>
+                                <input type="text" id="par-info" readonly>
+                            </div>
+                            <div class="field">
+                                <label for="par-estado">Estado</label>
+                                <select id="par-estado">
+                                    <option value="confirmada">Confirmada</option>
+                                    <option value="en_reparacion">En reparación</option>
+                                    <option value="finalizada">Finalizada</option>
+                                </select>
+                            </div>
+                            <div class="field">
+                                <label for="par-horas">Horas trabajadas</label>
+                                <input type="number" step="0.25" min="0" id="par-horas" required>
+                            </div>
+                            <div class="field">
+                                <label for="par-importe">Coste repuestos (€)</label>
+                                <input type="number" step="0.01" min="0" id="par-importe" required>
+                            </div>
+                            <div class="field full">
+                                <label for="par-repuestos">Materiales / repuestos consumidos</label>
+                                <input type="text" id="par-repuestos" placeholder="Filtro aceite, pastillas freno...">
+                            </div>
+                            <div class="field full">
+                                <label for="par-obs">Notas técnicas</label>
+                                <input type="text" id="par-obs">
+                            </div>
+                        </div>
+                        <div class="btn-group" style="margin-top:0.85rem">
+                            <button type="submit" class="btn">Guardar parte</button>
+                        </div>
+                    </form>
+                </details>
+
+                <div class="toolbar">
+                    <select id="f-par-estado">
+                        <option value="">Todos los estados</option>
+                        <option value="confirmada">Confirmada</option>
+                        <option value="en_reparacion">En reparación</option>
+                        <option value="finalizada">Finalizada</option>
+                    </select>
+                    <button type="button" class="btn btn-outline" id="btn-buscar-par">Filtrar</button>
+                </div>
+
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Fecha</th>
+                                <th>Vehículo</th>
+                                <th>Motivo</th>
+                                <th>Horas</th>
+                                <th>Repuestos</th>
+                                <th>Estado</th>
+                                <th>Acción</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbody-partes"></tbody>
+                    </table>
+                </div>
+                <div class="pager" id="pag-partes"></div>
+            </div>
+        </section>
+
+        <!-- ==================== SECCIÓN FACTURAS ==================== -->
+        <section class="tab-panel" id="sec-facturas">
+            <div class="card">
+                <div class="card-header">
+                    <h2>Facturación</h2>
+                </div>
+
+                <details class="drawer solo-facturar" id="box-factura">
+                    <summary>Emitir factura de intervención finalizada</summary>
+                    <form id="form-factura">
+                        <div class="form-grid">
+                            <div class="field full">
+                                <label for="fac-cita">Intervención finalizada sin facturar</label>
+                                <select id="fac-cita" required></select>
+                            </div>
+                            <div class="field">
+                                <label for="fac-precio-hora">Precio mano de obra (€/hora)</label>
+                                <input type="number" step="0.5" min="0" id="fac-precio-hora" value="42.00" required>
+                            </div>
+                            <div class="field">
+                                <label for="fac-pagada">Estado inicial</label>
+                                <select id="fac-pagada">
+                                    <option value="0">Pendiente de cobro</option>
+                                    <option value="1">Pagada</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="btn-group" style="margin-top:0.85rem">
+                            <button type="submit" class="btn">Generar factura (IVA 21%)</button>
+                        </div>
+                    </form>
+                </details>
+
+                <div class="toolbar">
+                    <input type="search" id="f-fac-texto" placeholder="Buscar por número, matrícula o cliente...">
+                    <select id="f-fac-pagada">
+                        <option value="">Todas</option>
+                        <option value="0">Pendientes</option>
+                        <option value="1">Pagadas</option>
+                    </select>
+                    <button type="button" class="btn btn-outline" id="btn-buscar-fac">Filtrar</button>
+                </div>
+
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Número</th>
+                                <th>Fecha</th>
+                                <th>Cliente / Vehículo</th>
+                                <th>Mano obra</th>
+                                <th>Repuestos</th>
+                                <th>IVA (21%)</th>
+                                <th>Total</th>
+                                <th>Estado</th>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbody-facturas"></tbody>
+                    </table>
+                </div>
+                <div class="pager" id="pag-facturas"></div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Modal de desglose de factura en CSS puro (:target) -->
+    <div id="modal-factura" class="modal">
+        <div class="modal-box factura-detalle">
+            <div class="card-header">
+                <h3 id="det-titulo">Factura</h3>
+                <a href="#" class="btn btn-outline btn-sm">Cerrar</a>
+            </div>
+            <div id="det-cuerpo"></div>
+        </div>
+    </div>
+
+    <script src="../js/models/api.js"></script>
+    <script src="../js/controllers/ui.js"></script>
+    <script src="../js/controllers/cliente.js"></script>
+    <script src="../js/controllers/vehiculo.js"></script>
+    <script src="../js/controllers/cita.js"></script>
+    <script src="../js/controllers/taller.js"></script>
+    <script src="../js/controllers/factura.js"></script>
+    <script src="../js/controllers/admin.js"></script>
+    <script src="../js/controllers/panel.js"></script>
+</body>
+</html>
