@@ -1,0 +1,87 @@
+/* ============================================================
+   MotorFix - Panel principal (visibilidad de rol y pestañas en CSS)
+   ============================================================ */
+
+/* Visibilidad de pestañas según el atributo data-rol del body */
+.rol-only {
+    display: none;
+}
+
+body[data-rol="cliente"] .rol-cliente,
+body[data-rol="mecanico"] .rol-mecanico,
+body[data-rol="oficina"] .rol-oficina,
+body[data-rol="admin"] .rol-admin {
+    display: inline-block;
+}
+
+/* Menú hamburguesa en móvil usando checkbox CSS puro */
+.nav-toggle {
+    display: none;
+}
+
+.nav-burger {
+    display: none;
+    cursor: pointer;
+    padding: 0.35rem 0.65rem;
+    border: 1px solid rgba(255, 255, 255, 0.4);
+    border-radius: 6px;
+    font-size: 0.88rem;
+}
+
+@media (max-width: 680px) {
+    .nav-burger { display: inline-block; }
+    .tabs-bar { display: none; flex-direction: column; border-bottom: none; }
+    #menu-movil:checked ~ .container .tabs-bar { display: flex; }
+}
+
+/* Pestañas activas en CSS puro (:checked) */
+#t-resumen:checked ~ .container .tabs-bar label[for="t-resumen"],
+#t-usuarios:checked ~ .container .tabs-bar label[for="t-usuarios"],
+#t-clientes:checked ~ .container .tabs-bar label[for="t-clientes"],
+#t-vehiculos:checked ~ .container .tabs-bar label[for="t-vehiculos"],
+#t-citas:checked ~ .container .tabs-bar label[for="t-citas"],
+#t-taller:checked ~ .container .tabs-bar label[for="t-taller"],
+#t-facturas:checked ~ .container .tabs-bar label[for="t-facturas"] {
+    color: var(--primary);
+    border-bottom-color: var(--primary);
+}
+
+#t-resumen:checked ~ .container #sec-resumen,
+#t-usuarios:checked ~ .container #sec-usuarios,
+#t-clientes:checked ~ .container #sec-clientes,
+#t-vehiculos:checked ~ .container #sec-vehiculos,
+#t-citas:checked ~ .container #sec-citas,
+#t-taller:checked ~ .container #sec-taller,
+#t-facturas:checked ~ .container #sec-facturas {
+    display: block;
+}
+
+/* Campos exclusivos de oficina/admin frente a cliente */
+.solo-gestion { display: none; }
+body[data-rol="admin"] .solo-gestion,
+body[data-rol="oficina"] .solo-gestion {
+    display: flex;
+}
+
+.solo-facturar { display: none; }
+body[data-rol="admin"] .solo-facturar,
+body[data-rol="oficina"] .solo-facturar {
+    display: block;
+}
+
+/* Detalle imprimible de factura */
+.factura-detalle dl {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.5rem 1rem;
+    margin: 0.85rem 0;
+    font-size: 0.92rem;
+}
+.factura-detalle dt { color: var(--muted); }
+.factura-detalle dd { font-weight: 600; text-align: right; }
+.factura-total {
+    border-top: 2px solid var(--border);
+    padding-top: 0.5rem;
+    font-size: 1.08rem;
+    color: var(--primary);
+}
