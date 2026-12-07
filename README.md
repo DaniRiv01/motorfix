@@ -23,6 +23,15 @@ Frontend/                Cliente (HTML, CSS, JS)
 
 ## Puesta en marcha
 
-1. Copiar `Backend/.env.example` a `Backend/.env` y rellenar los datos de la BD.
-2. Importar el script de `Backend/database/`.
-3. Abrir `Frontend/` desde el servidor web.
+1. Copiar `Backend/.env.example` a `Backend/.env` y completar las credenciales de MySQL/MariaDB.
+2. Importar el script `Backend/database/motorfix.sql`.
+3. Abrir `Frontend/views/auth.html` (o `Frontend/`) desde el servidor web.
+
+## Cuentas iniciales de prueba
+
+Contraseña común: `MotorFix1`
+
+- **Administrador:** `admin@motorfix.com`
+- **Oficina:** `oficina@motorfix.com`
+- **Mecánico:** `mecanico@motorfix.com`
+- **Cliente:** registro público desde la pantalla de acceso.

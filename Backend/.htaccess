@@ -1,0 +1,4 @@
+# Impide descargar el archivo de configuración
+<Files ".env">
+    Require all denied
+</Files>
